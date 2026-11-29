@@ -16,7 +16,8 @@ import { StudyCountedEvent } from '../study-counted.event'
  * `streak.updated` to every socket of the person after each count and as a
  * participation of theirs opens (SRS 5.2, D-224, D-232): the streak shown
  * today, the longest, today's seconds and where the participation they are
- * in is counted up to, null once they are in none, and when that was read
+ * in is counted up to, null once they are in none, their seconds in that
+ * session (every stay added, D-255 7b), and when that was read
  * (`readAt`: two reads may reach the client in either order). Read again after the
  * commit, from the same source as `GET /me/study-stats` (`todayOf`: the
  * seconds and the open participation in one query), so a count that closed
@@ -54,6 +55,7 @@ export class PublishStreakUpdatedHandler implements IEventHandler<StudyCountedEv
             longest: count.streak.longest,
             todaySeconds: count.todaySeconds,
             countedUntil: count.countedUntil,
+            sessionSeconds: count.sessionSeconds,
             readAt: new Date()
         })
     }
@@ -68,6 +70,7 @@ export class PublishStreakUpdatedHandler implements IEventHandler<StudyCountedEv
                 longest: streak.longest,
                 todaySeconds: day.seconds,
                 countedUntil: day.countedUntil,
+                sessionSeconds: day.sessionSeconds,
                 readAt: day.readAt
             })
         } catch (error) {

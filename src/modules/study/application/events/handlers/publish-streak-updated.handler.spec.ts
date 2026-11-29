@@ -37,6 +37,8 @@ const count = (userId: string, countedUntil: Date) =>
         added: 480,
         seconds: 1080,
         countedUntil,
+        // 420 of an earlier stay in the same session (left and came back), 1080 of this one.
+        sessionSeconds: 1500,
         todaySeconds: 1080,
         streak: { current: 4, longest: 9, lastQualifiedDate: '2026-11-19' },
         shownStreak: 4
@@ -49,7 +51,7 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
     it('tells every socket of the person, and no one else, the streak shown today, today’s seconds and where they are counted up to', async () => {
         const countedUntil = new Date('2026-11-20T13:25:00Z')
         const { handler, publisher, stats } = setup(
-            { an: { seconds: 1080, countedUntil, readAt: READ } },
+            { an: { seconds: 1080, countedUntil, sessionSeconds: 1500, readAt: READ } },
             // Its last day the 19th: yesterday in UTC, the day before yesterday in Hồ Chí Minh, so shown as 0 there.
             { current: 4, longest: 9, lastQualifiedDate: '2026-11-19' },
             { an: 'Asia/Ho_Chi_Minh' }
@@ -64,6 +66,8 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
             longest: 9,
             todaySeconds: 1080,
             countedUntil,
+            // Every stay in the session added (D-255 7b).
+            sessionSeconds: 1500,
             // When it was read: of two reads, the client keeps the later (D-232).
             readAt: READ
         })
@@ -74,7 +78,7 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
     it('tells the count’s own numbers at once, before reading again: they reach the client ahead of the session’s change (D-236)', async () => {
         const countedUntil = new Date('2026-11-20T13:25:00Z')
         const { handler, publisher } = setup(
-            { an: { seconds: 1080, countedUntil, readAt: READ } },
+            { an: { seconds: 1080, countedUntil, sessionSeconds: 1500, readAt: READ } },
             { current: 4, longest: 9, lastQualifiedDate: '2026-11-19' }
         )
 
@@ -87,6 +91,7 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
             longest: 9,
             todaySeconds: 1080,
             countedUntil,
+            sessionSeconds: 1500,
             readAt: NOW
         })
         await reading
@@ -101,7 +106,7 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
 
     it('says null once the count closed the participation (left, the session ended): in no session now', async () => {
         const { handler, publisher } = setup(
-            { an: { seconds: 1500, countedUntil: null, readAt: READ } },
+            { an: { seconds: 1500, countedUntil: null, sessionSeconds: null, readAt: READ } },
             { current: 6, longest: 9, lastQualifiedDate: '2026-11-20' }
         )
 
@@ -112,6 +117,7 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
             longest: 9,
             todaySeconds: 1500,
             countedUntil: null,
+            sessionSeconds: null,
             readAt: READ
         })
     })
@@ -121,8 +127,8 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
         const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
         const { handler, publisher } = setup(
             {
-                an: { seconds: 840, countedUntil: opened, readAt: READ },
-                binh: { seconds: 0, countedUntil: opened, readAt: READ }
+                an: { seconds: 840, countedUntil: opened, sessionSeconds: 0, readAt: READ },
+                binh: { seconds: 0, countedUntil: opened, sessionSeconds: 0, readAt: READ }
             },
             { current: 5, longest: 5, lastQualifiedDate: '2026-11-19' }
         )
@@ -135,6 +141,7 @@ describe('PublishStreakUpdatedHandler (REQ-STUDY-07, D-224, D-232)', () => {
             longest: 5,
             todaySeconds: 840,
             countedUntil: opened,
+            sessionSeconds: 0,
             readAt: READ
         })
         expect(publisher.toUser).toHaveBeenCalledWith(

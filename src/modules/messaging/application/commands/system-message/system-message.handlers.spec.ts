@@ -241,10 +241,10 @@ describe('PostCallEndedHandler (REQ-MSG-08, D-106, D-242)', () => {
         expect(notifier.missedCall).not.toHaveBeenCalled()
     })
 
-    it('writes the missed call item naming the message before any tab hears the message (L4-f)', async () => {
+    it('writes the missed call item naming the message before any tab hears the message (L4-f), video or not (D-255 3)', async () => {
         const { callEnded, notifier, order } = world()
 
-        await callEnded.execute(new PostCallEndedCommand('dm-an-binh', notice, 'binh'))
+        await callEnded.execute(new PostCallEndedCommand('dm-an-binh', { ...notice, video: true }, 'binh'))
 
         // A tab reading the DM marks the item read only if it is already there.
         expect(order).toEqual(['missed_call item', 'message.created'])
@@ -252,7 +252,8 @@ describe('PostCallEndedHandler (REQ-MSG-08, D-106, D-242)', () => {
             callerId: 'an',
             calleeId: 'binh',
             channelId: 'dm-an-binh',
-            messageId: 'call-message'
+            messageId: 'call-message',
+            video: true
         })
     })
 

@@ -65,6 +65,7 @@ function statsOf(
         todayOf: jest.fn(async (_userId: string, today: string) => ({
             seconds: within(today, today)[0]?.focusedSeconds ?? 0,
             countedUntil,
+            sessionSeconds: countedUntil ? 1860 : null,
             readAt: READ
         })),
         secondsBetween: jest.fn(async (_userId: string, from: string, to: string) =>
@@ -138,6 +139,7 @@ describe('GetStudyStatsHandler', () => {
         expect(stats.streak).toEqual({ current: 6, longest: 14 })
         expect(stats.todaySeconds / 60).toBe(45)
         expect(stats.countedUntil).toBeNull()
+        expect(stats.sessionSeconds).toBeNull()
         expect(stats.firstDate).toBe('2026-09-14')
     })
 
@@ -148,6 +150,8 @@ describe('GetStudyStatsHandler', () => {
         expect(stats.todayOf).toHaveBeenCalledWith('an', '2026-10-18')
         expect(shown.todaySeconds / 60).toBe(45)
         expect(shown.countedUntil).toEqual(countedUntil)
+        // The session's seconds with it, of the same read (D-255 7b).
+        expect(shown.sessionSeconds).toBe(1860)
         // When the two were read, for the client to keep the later read (D-232).
         expect(shown.readAt).toEqual(READ)
     })

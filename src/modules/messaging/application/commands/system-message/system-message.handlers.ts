@@ -125,7 +125,14 @@ export class PostCallEndedHandler implements ICommandHandler<PostCallEndedComman
         if (!message) return
         if (missedCalleeId) {
             await this.notifier
-                .missedCall({ callerId: notice.userId, calleeId: missedCalleeId, channelId, messageId: message.id })
+                .missedCall({
+                    callerId: notice.userId,
+                    calleeId: missedCalleeId,
+                    channelId,
+                    messageId: message.id,
+                    // From the notice its message keeps as systemData: the item keeps it as made (D-255 3).
+                    video: notice.video
+                })
                 .catch((error: unknown) => this.logger.error(`No missed call item for message ${message.id}`, error))
         }
         // No server: a DM's message reads no role (D-238).

@@ -11,9 +11,16 @@ import { AddMissedCallItemCommand } from './call-item.commands'
  */
 @CommandHandler(AddMissedCallItemCommand)
 export class AddMissedCallItemHandler extends Inbox implements ICommandHandler<AddMissedCallItemCommand> {
-    async execute({ userId, actorId, channelId, messageId }: AddMissedCallItemCommand): Promise<void> {
+    async execute({ userId, actorId, channelId, messageId, video }: AddMissedCallItemCommand): Promise<void> {
         if ((await this.notBlocking(actorId, [userId])).length === 0) return
-        const record = await this.notifications.addMissedCallItem(userId, actorId, channelId, messageId, new Date())
+        const record = await this.notifications.addMissedCallItem(
+            userId,
+            actorId,
+            channelId,
+            messageId,
+            video,
+            new Date()
+        )
         if (!record) return
         const [notification] = await notificationViews(this.viewSources, [record])
         this.eventBus.publish(new NotificationsCreatedEvent([{ userId, notification: notification! }]))

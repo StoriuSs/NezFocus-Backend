@@ -134,12 +134,19 @@ export async function countParticipation(
         data: { countedUntil, seconds: { increment: added } }
     })
     const todaySeconds = dayHas.get(today) ?? (await readDay(tx, userId, today))
+    // Their other stays in the session, closed, so no count writes them meanwhile (Participation_sessionId_idx).
+    const [others] = await tx.$queryRaw<{ seconds: number }[]>`
+        SELECT coalesce(sum("seconds"), 0)::int AS "seconds" FROM "Participation"
+        WHERE "sessionId" = ${session.id} AND "userId" = ${userId} AND "id" <> ${participationId}
+    `
+    const seconds = participation.seconds + added
     return {
         userId,
         sessionId: session.id,
         added,
-        seconds: participation.seconds + added,
+        seconds,
         countedUntil,
+        sessionSeconds: seconds + others.seconds,
         todaySeconds,
         streak,
         shownStreak: shownStreak(streak, today)

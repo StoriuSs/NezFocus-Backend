@@ -235,6 +235,8 @@ describe('Calls (integration)', () => {
                     server_id: null,
                     channel_id: dm,
                     message_id: notice.id,
+                    // Kept from the call as the item was made (D-255 3).
+                    call: { video: true },
                     actor: expect.objectContaining({ id: users.an.id })
                 })
             ])
@@ -330,6 +332,22 @@ describe('Calls (integration)', () => {
                 (found) => found.items.length > 0
             )
             expect(box.items.map((item) => item.type)).toEqual(['missed_call'])
+            expect(box.items[0].call).toEqual({ video: false })
+        })
+
+        it('says a video call missed as video, and an item kept before the kind was (empty data) as voice (D-255 3)', async () => {
+            const dm = await dmOf('an', 'binh')
+            const cancelled = (await call('an', dm, true)).body.data
+            await act('an', cancelled.id, 'end')
+            const box = await eventually(
+                () => inbox('binh'),
+                (found) => found.items.length > 0
+            )
+            expect(box.items[0]).toMatchObject({ type: 'missed_call', call: { video: true } })
+
+            // As an item written before L9c1: its data empty.
+            await prisma.$executeRaw`UPDATE "Notification" SET "data" = '{}'::jsonb WHERE "id" = ${box.items[0].id}`
+            expect((await inbox('binh')).items[0].call).toEqual({ video: false })
         })
 
         it('answers a command that came late with the call as it is (D-245); others find no call', async () => {

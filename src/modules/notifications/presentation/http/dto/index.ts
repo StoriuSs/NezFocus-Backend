@@ -1,5 +1,6 @@
 export * from './mark-notifications-read.request.dto'
 export * from './notification-actor.response.dto'
+export * from './notification-call.response.dto'
 export * from './notification-files.response.dto'
 export * from './notification-list.query.dto'
 export * from './notification-list.response.dto'

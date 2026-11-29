@@ -18,6 +18,7 @@ import {
 } from '../../domain'
 import {
     dataOf,
+    callDataOf,
     friendDataOf,
     MessageItemData,
     NOTIFICATION,
@@ -245,11 +246,20 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
         actorId: string,
         channelId: string,
         messageId: string,
+        video: boolean,
         at: Date
     ): Promise<NotificationRecord | null> {
         try {
             const row = await this.prisma.notification.create({
-                data: { userId, type: 'missed_call', actorId, channelId, messageId, createdAt: at },
+                data: {
+                    userId,
+                    type: 'missed_call',
+                    actorId,
+                    channelId,
+                    messageId,
+                    data: callDataOf(video),
+                    createdAt: at
+                },
                 select: NOTIFICATION
             })
             return toNotificationRecord(row)

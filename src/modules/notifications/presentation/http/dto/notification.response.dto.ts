@@ -3,6 +3,7 @@ import { Expose, Type } from 'class-transformer'
 import { IsDate, IsIn, IsOptional, IsString, ValidateNested } from 'class-validator'
 import { MentionReason, NotificationType } from '../../../domain'
 import { NotificationActorResponseDto } from './notification-actor.response.dto'
+import { NotificationCallResponseDto } from './notification-call.response.dto'
 import { NotificationMessageResponseDto } from './notification-message.response.dto'
 import { NotificationServerResponseDto } from './notification-server.response.dto'
 import { NotificationTaskResponseDto } from './notification-task.response.dto'
@@ -29,8 +30,9 @@ const REASONS: MentionReason[] = ['user', 'role', 'everyone', 'here']
  * D-98). A server handed over: the old owner as `actor` and `server`; a
  * moderation item: `server` with what was done, never who (REQ-ROLE-04).
  * A friend request: who asked as `actor` and their `note`, if any; a request
- * accepted: who accepted as `actor` (D-111). Both belong to no server
- * (D-242). The client names the channel and server of other items from its
+ * accepted: who accepted as `actor` (D-111). A missed call: the caller as
+ * `actor`, the call's message in the DM, and `call` (video or not, D-255 3).
+ * These belong to no server (D-242). The client names the channel and server of other items from its
  * list of servers.
  */
 export class NotificationResponseDto {
@@ -108,6 +110,14 @@ export class NotificationResponseDto {
     @IsOptional()
     @IsString()
     note: string | null
+
+    /** A missed call: whether it was video; null for every other item (D-255 3). */
+    @Expose()
+    @ApiProperty({ type: NotificationCallResponseDto, nullable: true })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => NotificationCallResponseDto)
+    call: NotificationCallResponseDto | null
 
     /** Null while unread. */
     @Expose()

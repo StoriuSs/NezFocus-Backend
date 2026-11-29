@@ -34,6 +34,8 @@ export interface MissedCallNotice {
     calleeId: string
     channelId: string
     messageId: string
+    /** A video call: the item says "Cuộc gọi video" (spec 06, D-255 3). */
+    video: boolean
 }
 
 /** What was done to a member (REQ-ROLE-04): never by whom. */

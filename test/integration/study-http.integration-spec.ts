@@ -411,6 +411,18 @@ describe('Study sessions (integration)', () => {
             })
         })
 
+        it('adds every earlier stay of the person in the session to its seconds, no one else’s (D-255 7b)', async () => {
+            const sessionId = await session('room', roomEvening())
+            const first = await stay('an', sessionId, at('19:55:00'), { leftAt: at('20:10:00') })
+            const binh = await stay('binh', sessionId, at('20:00:00'), { leftAt: at('20:25:00') })
+            const back = await stay('an', sessionId, at('20:20:00'), { leftAt: at('20:40:00') })
+            await repository.count(binh, HANOI)
+
+            expect(await repository.count(first, HANOI)).toMatchObject({ seconds: 600, sessionSeconds: 600 })
+            // 20:20 to 20:25 and 20:30 to 20:40, with the 600 of the first stay; Bình's 1500 not his.
+            expect(await repository.count(back, HANOI)).toMatchObject({ seconds: 900, sessionSeconds: 1500 })
+        })
+
         it('writes no day for a stay that missed every focus stretch', async () => {
             const sessionId = await session('room', roomEvening())
             const binh = await stay('binh', sessionId, at('20:56:00'), { leftAt: at('20:58:00') })
@@ -1980,10 +1992,16 @@ describe('Study sessions (integration)', () => {
                 const today = localDateOf(new Date(), 'Asia/Ho_Chi_Minh')
                 await days([[today, 0, 12]])
                 await pastSession('solo', [['2026-10-18T13:00:00.000Z', '2026-10-18T13:20:00.000Z', 1200]])
-                const open = await pastSession('solo', [['2026-10-20T13:00:00.000Z', null, 0]])
+                // Two stays in the open session: one closed (600 s), the one he is in (120 s counted).
+                const open = await pastSession('solo', [
+                    ['2026-10-20T12:40:00.000Z', '2026-10-20T12:50:00.000Z', 600],
+                    ['2026-10-20T13:00:00.000Z', null, 120]
+                ])
                 const before = Date.now() - 1000
                 const told = (await read('study-stats')).body.data
                 expect(told).toMatchObject({ today_seconds: 12 * 60, counted_until: '2026-10-20T13:00:00.000Z' })
+                // Every stay in that session, not the closed session before it (D-255 7b).
+                expect(told.session_seconds).toBe(720)
                 // When the two were read, by the database's clock (D-232).
                 expect(Date.parse(told.read_at)).toBeGreaterThan(before)
                 expect(Date.parse(told.read_at)).toBeLessThan(Date.now() + 1000)
@@ -1992,6 +2010,7 @@ describe('Study sessions (integration)', () => {
                     data: { leftAt: new Date('2026-10-20T13:30:00.000Z') }
                 })
                 expect((await read('study-stats')).body.data.counted_until).toBeNull()
+                expect((await read('study-stats')).body.data.session_seconds).toBeNull()
             })
 
             it('refuses a view or a day that is none', async () => {

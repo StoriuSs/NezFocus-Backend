@@ -1,5 +1,6 @@
 import { UserDirectoryPort } from '@/modules/users'
 import {
+    CallItemFacts,
     MentionReason,
     NotificationPerson,
     NotificationRecord,
@@ -36,6 +37,8 @@ export interface NotificationView {
     server: ServerItemFacts | null
     /** A friend request's note, if any. */
     note: string | null
+    /** A missed call: whether it was video (D-255 3). */
+    call: CallItemFacts | null
     readAt: Date | null
     createdAt: Date
 }

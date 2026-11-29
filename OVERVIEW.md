@@ -619,7 +619,8 @@ whoever counts publishes `StudyCountedEvent` after the commit, as does
 whoever opens a participation `ParticipationOpenedEvent` (a start with people
 present, a join, a Solo; D-232), and the person hears `streak.updated`, its
 numbers read again after the commit (`todayOf`, `counted_until` null once in
-no session). Since L3a, Room Sessions: started from inside
+no session; with `session_seconds`, their seconds in that session, every
+stay added, for "31 phút đã học được giữ" before a call, D-255 7b). Since L3a, Room Sessions: started from inside
 a study room (`POST /channels/{id}/focus-session`, everyone in the room,
 read through voice's `VOICE_ROOMS`, taking part) and controlled
 (`POST /focus-sessions/{id}/pause|resume|skip|stop|config`, each sent with
@@ -737,7 +738,8 @@ goes to the two (`call.ringing` to every tab of the callee), and a call over
 writes its `call_ended` message in the DM through messaging's
 `PostCallEndedCommand` (the caller's own, so unread for the callee); for a
 missed call messaging first writes the callee's `missed_call` item through
-`NOTIFIER`, naming that message, then lets the DM hear it, so a tab reading
+`NOTIFIER`, naming that message and keeping whether it was video in its
+`data` (`call.video`, D-255 3), then lets the DM hear it, so a tab reading
 the DM reads the item with it. A block, or an account starting to wait for
 deletion, ends its calls at once.
 

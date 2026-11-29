@@ -10771,6 +10771,17 @@
           "name"
         ]
       },
+      "NotificationCallResponseDto": {
+        "type": "object",
+        "properties": {
+          "video": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "video"
+        ]
+      },
       "NotificationResponseDto": {
         "type": "object",
         "properties": {
@@ -10836,6 +10847,16 @@
               }
             ]
           },
+          "call": {
+            "nullable": true,
+            "description": "A missed call: whether it was video; null for every other item (D-255 3).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationCallResponseDto"
+              }
+            ]
+          },
           "read_at": {
             "format": "date-time",
             "type": "string",
@@ -10882,6 +10903,7 @@
           "message",
           "task",
           "server",
+          "call",
           "read_at",
           "id",
           "server_id",
@@ -11424,10 +11446,15 @@
             "nullable": true,
             "description": "Where the count of the session one is in stands (room or Solo), null\nwhen in none: the client adds the focus running after it to\ntoday_seconds (D-224, D-231)."
           },
+          "session_seconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "One's seconds counted in the session one is in, every stay in it\nadded, of the same count as counted_until; null when in none. The\nclient adds the focus running after counted_until, for \"31 phút đã\nhọc được giữ\" (D-255 7b)."
+          },
           "read_at": {
             "format": "date-time",
             "type": "string",
-            "description": "When today_seconds and counted_until were read: of this and the\n`streak.updated` heard, the client keeps the later (D-232)."
+            "description": "When today_seconds, counted_until and session_seconds were read: of this and the\n`streak.updated` heard, the client keeps the later (D-232)."
           },
           "grid": {
             "nullable": true,
@@ -11491,6 +11518,7 @@
           "previous_period_seconds",
           "first_date",
           "counted_until",
+          "session_seconds",
           "read_at",
           "grid",
           "best_other_week_seconds",

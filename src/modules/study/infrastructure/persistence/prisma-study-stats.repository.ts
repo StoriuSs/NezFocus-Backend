@@ -47,17 +47,26 @@ export class PrismaStudyStatsRepository implements StudyStatsRepositoryPort {
 
     async todayOf(userId: string, today: LocalDate): Promise<StudyToday> {
         // One statement reads one snapshot, and a count writes DailyStudy and
-        // countedUntil in one transaction: the two numbers belong to the same count.
+        // countedUntil and the participation's seconds in one transaction: the numbers belong to the same count.
         // statement_timestamp(): when this statement, so its snapshot, began (D-232).
-        const [row] = await this.prisma.$queryRaw<{ seconds: number; countedUntil: Date | null; readAt: Date }[]>`
+        // The session's seconds: every stay of theirs in the session of the open participation (D-255 7b),
+        // the session's rows by Participation_sessionId_idx.
+        const [row] = await this.prisma.$queryRaw<
+            { seconds: number; countedUntil: Date | null; sessionSeconds: number | null; readAt: Date }[]
+        >`
+            WITH open AS (
+                SELECT "sessionId", "countedUntil" FROM "Participation"
+                WHERE "userId" = ${userId} AND "leftAt" IS NULL
+            )
             SELECT coalesce((
                        SELECT "focusedSeconds" FROM "DailyStudy"
                        WHERE "userId" = ${userId} AND "localDate" = ${today}::date
                    ), 0)::int AS "seconds",
+                   (SELECT "countedUntil" FROM open) AS "countedUntil",
                    (
-                       SELECT "countedUntil" FROM "Participation"
-                       WHERE "userId" = ${userId} AND "leftAt" IS NULL
-                   ) AS "countedUntil",
+                       SELECT sum(p."seconds")::int FROM "Participation" p
+                       WHERE p."sessionId" = (SELECT "sessionId" FROM open) AND p."userId" = ${userId}
+                   ) AS "sessionSeconds",
                    statement_timestamp() AS "readAt"
         `
         return row

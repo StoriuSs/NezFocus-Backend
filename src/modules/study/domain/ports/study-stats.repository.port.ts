@@ -19,7 +19,13 @@ export interface StudyToday {
     seconds: number
     /** Where the count of the session they are in stands (room or Solo); null when in none. */
     countedUntil: Date | null
-    /** When the two were read, by the database's clock: of two reads, the client keeps the later (D-232). */
+    /**
+     * Their seconds counted in the session they are in, every stay in it
+     * added ("31 phút đã học được giữ", D-255 7b), of the same count as
+     * `countedUntil`; null when in none.
+     */
+    sessionSeconds: number | null
+    /** When the three were read, by the database's clock: of two reads, the client keeps the later (D-232). */
     readAt: Date
 }
 

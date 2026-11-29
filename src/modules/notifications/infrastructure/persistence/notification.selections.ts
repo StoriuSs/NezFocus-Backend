@@ -101,6 +101,12 @@ export type FriendItemData = { note?: string }
 
 export const friendDataOf = (note: string | null): FriendItemData => (note ? { note } : {})
 
+/** What a missed call item keeps in `data`: whether it was video (D-255 3); an item from before it, none (voice). */
+// A type, not an interface: Prisma takes it as JSON only with an index signature.
+export type CallItemData = { video: boolean }
+
+export const callDataOf = (video: boolean): CallItemData => ({ video })
+
 export const toNotificationRecord = ({ data, actor, ...row }: NotificationRow): NotificationRecord => {
     const person = actor && shownPerson(actor)
     const isMessage = row.type === 'mention' || row.type === 'reply'
@@ -111,6 +117,7 @@ export const toNotificationRecord = ({ data, actor, ...row }: NotificationRow): 
         task: row.taskId ? taskFactsOf(data) : null,
         server: isServer ? serverFactsOf(data) : null,
         note: row.type === 'friend_request' ? (((data ?? {}) as FriendItemData).note ?? null) : null,
+        call: row.type === 'missed_call' ? { video: ((data ?? {}) as Partial<CallItemData>).video === true } : null,
         actor: person && {
             id: person.id,
             username: person.username,

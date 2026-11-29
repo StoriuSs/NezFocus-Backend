@@ -124,6 +124,7 @@ export function notificationWorld() {
                         reason: item.reason,
                         roleId: item.roleId,
                         note: null,
+                        call: null,
                         readAt: readerIds.has(item.userId) ? at : null,
                         createdAt: at
                     }
@@ -154,6 +155,7 @@ export function notificationWorld() {
                     task: facts,
                     server: null,
                     note: null,
+                    call: null,
                     readAt: null,
                     createdAt: at
                 })
@@ -179,6 +181,7 @@ export function notificationWorld() {
                     task: null,
                     server: facts,
                     note: null,
+                    call: null,
                     readAt: read ? at : null,
                     createdAt: at
                 }
@@ -282,6 +285,7 @@ export function notificationWorld() {
                     task: null,
                     server: null,
                     note,
+                    call: null,
                     readAt: null,
                     createdAt: at
                 }
@@ -290,7 +294,7 @@ export function notificationWorld() {
             }
         ),
         addMissedCallItem: jest.fn(
-            async (userId: string, actorId: string, channelId: string, messageId: string, at: Date) => {
+            async (userId: string, actorId: string, channelId: string, messageId: string, video: boolean, at: Date) => {
                 if (deletedAccounts.has(userId) || deletedAccounts.has(actorId)) return null
                 const row: Row = {
                     id: nextId(),
@@ -307,6 +311,7 @@ export function notificationWorld() {
                     task: null,
                     server: null,
                     note: null,
+                    call: { video },
                     readAt: null,
                     createdAt: at
                 }
@@ -387,6 +392,7 @@ export function notificationWorld() {
             task: null,
             server: null,
             note: null,
+            call: null,
             actorId: 'an',
             actor: person('an'),
             reason: 'user',

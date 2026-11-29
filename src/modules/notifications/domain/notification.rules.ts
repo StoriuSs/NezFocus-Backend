@@ -160,6 +160,14 @@ export interface ServerItemFacts {
 }
 
 /**
+ * What a missed call item says of its call, kept as the item was made
+ * (D-255 3): whether it was video. An item from before it kept nothing: voice.
+ */
+export interface CallItemFacts {
+    video: boolean
+}
+
+/**
  * Whether a server item is made read (D-187, D-201): a kick or ban that
  * reached an open app showed its dialog (11 S-MOD-02), so it was seen. A
  * timeout has no dialog and a server handed over none either: both arrive

@@ -4,12 +4,13 @@
  * through NOTIFIER. They belong to no server: a DM's.
  */
 
-/** Give `userId` a missed call item from `actorId`, naming the call's message in their DM. */
+/** Give `userId` a missed call item from `actorId`, naming the call's message in their DM, and whether it was video. */
 export class AddMissedCallItemCommand {
     constructor(
         readonly userId: string,
         readonly actorId: string,
         readonly channelId: string,
-        readonly messageId: string
+        readonly messageId: string,
+        readonly video: boolean
     ) {}
 }

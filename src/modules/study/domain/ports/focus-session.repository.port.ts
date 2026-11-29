@@ -20,6 +20,8 @@ export interface StudyCount {
     seconds: number
     /** Where the participation is counted up to now: the client adds the focus time running after it. */
     countedUntil: Date
+    /** The person's seconds in the session after the count, every stay in it added (D-255 7b). */
+    sessionSeconds: number
     /** The person's seconds of today in their zone, after the count. */
     todaySeconds: number
     /** The streak after the count, as stored. */

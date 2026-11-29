@@ -154,6 +154,7 @@ const countOf = (userId: string, sessionId: string, timeZone: string): StudyCoun
     sessionId,
     added: 60,
     seconds: 60,
+    sessionSeconds: 60,
     countedUntil: NOW,
     todaySeconds: 60,
     streak: { current: 0, longest: 0, lastQualifiedDate: null },

@@ -12,7 +12,7 @@ describe('AddMissedCallItemHandler (REQ-SOCIAL-06, D-120, D-242)', () => {
         const world = notificationWorld()
 
         await new AddMissedCallItemHandler(...world.deps).execute(
-            new AddMissedCallItemCommand('binh', 'lan', 'dm-binh-lan', 'm-call')
+            new AddMissedCallItemCommand('binh', 'lan', 'dm-binh-lan', 'm-call', false)
         )
 
         expect(world.rows.map((row) => [row.userId, row.type, row.serverId, row.channelId, row.messageId])).toEqual([
@@ -22,14 +22,16 @@ describe('AddMissedCallItemHandler (REQ-SOCIAL-06, D-120, D-242)', () => {
         expect(created!.items[0]!.notification).toMatchObject({
             type: 'missed_call',
             actor: { id: 'lan' },
-            message: null
+            message: null,
+            // A voice call (spec 06: "Cuộc gọi thoại").
+            call: { video: false }
         })
     })
 
     it('shows it in the inbox though no server holds its DM, and reads it with the DM past its message', async () => {
         const world = notificationWorld()
         await new AddMissedCallItemHandler(...world.deps).execute(
-            new AddMissedCallItemCommand('binh', 'lan', 'dm-binh-lan', 'm-call')
+            new AddMissedCallItemCommand('binh', 'lan', 'dm-binh-lan', 'm-call', false)
         )
         const list = () =>
             new ListNotificationsHandler(...world.deps).execute(new ListNotificationsQuery('binh', null, 50))
@@ -49,7 +51,7 @@ describe('AddMissedCallItemHandler (REQ-SOCIAL-06, D-120, D-242)', () => {
         world.block('binh', 'lan')
 
         await new AddMissedCallItemHandler(...world.deps).execute(
-            new AddMissedCallItemCommand('binh', 'lan', 'dm-binh-lan', 'm-call')
+            new AddMissedCallItemCommand('binh', 'lan', 'dm-binh-lan', 'm-call', false)
         )
 
         expect(world.rows).toEqual([])

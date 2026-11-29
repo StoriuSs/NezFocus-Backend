@@ -100,7 +100,19 @@ export class StudyStatsResponseDto {
     countedUntil: Date | null
 
     /**
-     * When today_seconds and counted_until were read: of this and the
+     * One's seconds counted in the session one is in, every stay in it
+     * added, of the same count as counted_until; null when in none. The
+     * client adds the focus running after counted_until, for "31 phút đã
+     * học được giữ" (D-255 7b).
+     */
+    @ApiProperty({ type: Number, nullable: true })
+    @Expose()
+    @IsOptional()
+    @IsInt()
+    sessionSeconds: number | null
+
+    /**
+     * When today_seconds, counted_until and session_seconds were read: of this and the
      * `streak.updated` heard, the client keeps the later (D-232).
      */
     @ApiProperty({ type: Date })

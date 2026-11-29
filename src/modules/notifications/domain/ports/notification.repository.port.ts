@@ -1,4 +1,5 @@
 import {
+    CallItemFacts,
     FriendItemType,
     HeldMessageItem,
     MentionReason,
@@ -35,6 +36,8 @@ export interface NotificationRecord {
     server: ServerItemFacts | null
     /** A friend request: the note sent with it, if any (REQ-SOCIAL-01). */
     note: string | null
+    /** A missed call: whether it was video, as when the item was made (spec 06, D-255 3). */
+    call: CallItemFacts | null
     readAt: Date | null
     createdAt: Date
 }
@@ -153,7 +156,7 @@ export interface NotificationRepositoryPort {
 
     /**
      * Writes one `missed_call` item for the person, from `actorId`, naming
-     * the call's message in the DM, unread. None when the DM or either
+     * the call's message in the DM and keeping whether it was video (D-255 3), unread. None when the DM or either
      * account is gone for good meanwhile.
      */
     addMissedCallItem(
@@ -161,6 +164,7 @@ export interface NotificationRepositoryPort {
         actorId: string,
         channelId: string,
         messageId: string,
+        video: boolean,
         at: Date
     ): Promise<NotificationRecord | null>
 

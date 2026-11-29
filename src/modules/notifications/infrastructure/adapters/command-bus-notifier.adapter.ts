@@ -142,7 +142,7 @@ export class CommandBusNotifier implements NotifierPort {
         await this.commandBus.execute(new RemoveFriendRequestItemsCommand(userId, otherId))
     }
 
-    async missedCall({ callerId, calleeId, channelId, messageId }: MissedCallNotice): Promise<void> {
-        await this.commandBus.execute(new AddMissedCallItemCommand(calleeId, callerId, channelId, messageId))
+    async missedCall({ callerId, calleeId, channelId, messageId, video }: MissedCallNotice): Promise<void> {
+        await this.commandBus.execute(new AddMissedCallItemCommand(calleeId, callerId, channelId, messageId, video))
     }
 }

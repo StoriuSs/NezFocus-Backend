@@ -69,6 +69,8 @@ export interface StudyStatsView {
      * the client adds the focus running after it to todaySeconds (D-224, D-231).
      */
     countedUntil: Date | null
+    /** Their seconds in the session they are in, every stay added, null when in none (D-255 7b). */
+    sessionSeconds: number | null
     /** When today's seconds and countedUntil were read: the client keeps the later read (D-232). */
     readAt: Date
     /** A week's 4-week grid, the 28 days up to its Sunday (D-104); null for a month. */
@@ -144,6 +146,7 @@ export class GetStudyStatsHandler implements IQueryHandler<GetStudyStatsQuery> {
             streak: { current: shownStreak(streak, today), longest: streak.longest },
             todaySeconds: todayStudy.seconds,
             countedUntil: todayStudy.countedUntil,
+            sessionSeconds: todayStudy.sessionSeconds,
             readAt: todayStudy.readAt,
             grid:
                 grid &&
