@@ -753,7 +753,8 @@ a token while it is active (none while ringing or over); the token takes
 its person out of their voice room first, and a voice room's token ends
 the active call one is in, which voice asks of social through
 `ACTIVE_CALLS` (social's global `ActiveCallsModule`), and again when the
-join's webhook comes (a call answered in another tab meanwhile): one media
+join's webhook comes (a call answered in another tab meanwhile), or when
+the reconciliation writes a join whose webhook was lost: one media
 connection per account. Who of the two is in the room is a `CallParticipant` row each,
 written under the call's locks by the pure rules of
 `domain/call-media.rules.ts` (someone not of the call, or a call not

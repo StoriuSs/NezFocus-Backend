@@ -4,7 +4,7 @@ import { EventPublisherPort } from '@/modules/realtime'
 import { ChannelDirectoryPort } from '@/modules/servers'
 import { VoiceState, VoiceStateRepositoryPort, VoiceWrite } from '../../../domain'
 import { VoiceStateChangedEvent } from '../../events/voice-state-changed.event'
-import { MediaRoomsPort, RoomParticipant } from '../../ports'
+import { ActiveCallsPort, MediaRoomsPort, RoomParticipant } from '../../ports'
 import { ReconcileVoiceRoomsCommand } from './reconcile.commands'
 import { ReconcileVoiceRoomsHandler } from './reconcile.handlers'
 
@@ -51,6 +51,7 @@ function setup(rows: VoiceState[], rooms: Record<string, Listed[]>, gone: string
     const events = { publish: jest.fn() }
     const channels = { serverIdOf: jest.fn(async (channelId: string) => (gone.includes(channelId) ? null : 's1')) }
     const publisher = { toUser: jest.fn() }
+    const calls = { endFor: jest.fn().mockResolvedValue(undefined) }
     // Everyone may connect, but the people in `shut`, whose @everyone has lost CONNECT.
     const server = (permissions: bigint) =>
         ({
@@ -81,9 +82,10 @@ function setup(rows: VoiceState[], rooms: Record<string, Listed[]>, gone: string
         channels as unknown as ChannelDirectoryPort,
         checker as unknown as PermissionCheckerPort,
         publisher as unknown as EventPublisherPort,
-        events as unknown as EventBus
+        events as unknown as EventBus,
+        calls as unknown as ActiveCallsPort
     )
-    return { handler, media, events, publisher, byUser }
+    return { handler, media, events, publisher, byUser, calls, states }
 }
 
 const state = (userId: string, channelId: string, participantSid: string, joinedAt: Date): VoiceState => ({
@@ -205,6 +207,65 @@ describe('Reconciling voice rooms with LiveKit (D-210)', () => {
             unshared: 0,
             shared: 0
         })
+        expect(media.removeParticipant).toHaveBeenCalledWith(`voice:${STUDY}`, 'an')
+    })
+
+    it('ends the active call of someone it writes into a voice room, as their lost participant_joined would (D-246)', async () => {
+        // Chi took a voice token in one tab, answered a call in another, and the join's webhook was lost.
+        const { handler, calls, states } = setup([], {
+            [`voice:${LOUNGE}`]: [{ identity: 'chi', sid: 'PA_chi', joinedAt: at(2) }]
+        })
+
+        await handler.execute(new ReconcileVoiceRoomsCommand(NOW))
+
+        expect(calls.endFor.mock.calls).toEqual([['chi']])
+        expect(states.change.mock.invocationCallOrder[0]).toBeLessThan(calls.endFor.mock.invocationCallOrder[0])
+    })
+
+    it('ends no call for someone whose row it leaves or drops, nor for one it put out', async () => {
+        const { handler, calls } = setup(
+            [state('an', STUDY, 'PA_an', at(0)), state('binh', LOUNGE, 'PA_binh', at(1))],
+            {
+                [`voice:${LOUNGE}`]: [
+                    { identity: 'binh', sid: 'PA_binh', joinedAt: at(1) },
+                    { identity: 'dung', sid: 'PA_dung', joinedAt: at(2) }
+                ]
+            },
+            [],
+            ['dung']
+        )
+
+        await handler.execute(new ReconcileVoiceRoomsCommand(NOW))
+
+        expect(calls.endFor).not.toHaveBeenCalled()
+    })
+
+    it('ends no call for a join the webhook wrote meanwhile: the write changes nothing', async () => {
+        // Listed by LiveKit with no row read, but the webhook wrote Chi's row under the lock since.
+        const { handler, calls, states } = setup([], {
+            [`voice:${LOUNGE}`]: [{ identity: 'chi', sid: 'PA_chi', joinedAt: at(2) }]
+        })
+        states.change.mockResolvedValueOnce(null)
+
+        await handler.execute(new ReconcileVoiceRoomsCommand(NOW))
+
+        expect(calls.endFor).not.toHaveBeenCalled()
+    })
+
+    it('stops the run when the call cannot be ended; the next run finds the row and ends no call', async () => {
+        const { handler, calls, media } = setup([state('an', STUDY, 'PA_1', at(0))], {
+            [`voice:${STUDY}`]: [{ identity: 'an', sid: 'PA_1', joinedAt: at(0) }],
+            [`voice:${LOUNGE}`]: [{ identity: 'an', sid: 'PA_2', joinedAt: at(5) }]
+        })
+        calls.endFor.mockRejectedValueOnce(new Error('database down'))
+
+        await expect(handler.execute(new ReconcileVoiceRoomsCommand(NOW))).rejects.toThrow('database down')
+        expect(media.removeParticipant).not.toHaveBeenCalled()
+
+        calls.endFor.mockClear()
+        await handler.execute(new ReconcileVoiceRoomsCommand(NOW))
+        expect(calls.endFor).not.toHaveBeenCalled()
+        // Its other work, left by the run that stopped, is done now.
         expect(media.removeParticipant).toHaveBeenCalledWith(`voice:${STUDY}`, 'an')
     })
 

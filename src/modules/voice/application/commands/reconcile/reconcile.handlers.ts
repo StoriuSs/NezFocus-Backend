@@ -18,7 +18,7 @@ import {
     VoiceStateRepositoryPort,
     voiceRoomOf
 } from '../../../domain'
-import { MEDIA_ROOMS, MediaRoomsPort } from '../../ports'
+import { ACTIVE_CALLS, ActiveCallsPort, MEDIA_ROOMS, MediaRoomsPort } from '../../ports'
 import { serversOf } from '../../services/room-access'
 import { clearGoneRooms, standingOf } from '../../services/room-recheck'
 import { changeEvents } from '../../services/voice-changes'
@@ -45,7 +45,11 @@ export interface Reconciled {
  * reconcilePlan decides; each change goes through the same
  * write and the same events as the webhook it stands for, under the
  * person's lock, so one that came meanwhile is not undone. LiveKit
- * unreachable: nothing changes, the next run tries again.
+ * unreachable: nothing changes, the next run tries again. Someone written
+ * into a voice room has their active call ended, as their lost
+ * participant_joined would (D-210, D-246): one media connection per account.
+ * A call that cannot be ended stops the run, the rest left to the next one;
+ * that run finds the row written and ends no call (as the webhook sent again).
  *
  * Screens are set right too (D-101, screenFixes): a row still sharing a
  * screen its connection no longer sends (a lost track_unpublished) is
@@ -62,7 +66,8 @@ export class ReconcileVoiceRoomsHandler implements ICommandHandler<ReconcileVoic
         @Inject(CHANNEL_DIRECTORY) private readonly channels: ChannelDirectoryPort,
         @Inject(PERMISSION_CHECKER) private readonly checker: PermissionCheckerPort,
         @Inject(EVENT_PUBLISHER) private readonly publisher: EventPublisherPort,
-        private readonly events: EventBus
+        private readonly events: EventBus,
+        @Inject(ACTIVE_CALLS) private readonly calls: ActiveCallsPort
     ) {}
 
     async execute({ now }: ReconcileVoiceRoomsCommand): Promise<Reconciled> {
@@ -118,7 +123,9 @@ export class ReconcileVoiceRoomsHandler implements ICommandHandler<ReconcileVoic
             )
         }
         for (const connection of plan.join) {
-            this.publish(await this.states.change(connection.userId, (current) => joinWrite(current, connection)))
+            const result = await this.states.change(connection.userId, (current) => joinWrite(current, connection))
+            this.publish(result)
+            if (result?.after) await this.calls.endFor(connection.userId)
         }
         for (const { channelId, userId } of plan.evict) {
             await this.media.removeParticipant(voiceRoomOf(channelId), userId)
