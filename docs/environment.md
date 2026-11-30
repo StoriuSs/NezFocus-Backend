@@ -445,6 +445,8 @@ Desktop).
 | `LOAD_EMAIL` | `pnpm load:accounts`, k6 | The load-test accounts' address pattern, e.g. `loadtest{n}@example.test` ([load-testing.md](./load-testing.md)) |
 | `LOAD_PASSWORD` | `pnpm load:accounts`, k6 | Their password |
 | `LOAD_USER_COUNT` | `pnpm load:accounts` | How many to create when no count is given (default 1) |
+| `DEMO_PASSWORD` | `pnpm demo:world`, the frontend's `e2e/landing-shots.spec.ts` | The password of every demo account (`an.nguyen@demo.example.test` and twelve more) |
+| `DEMO_LEAD_SECONDS` | `pnpm demo:world` | How long after the run the study room's clock shows 18:42, 30 to 300 (default 150): the time to start the screenshots |
 
 These may sit in `.env.development`; `env:check` knows them. k6 also takes
 `API_URL` (default `http://localhost:8888`), `API_PREFIX`, `TOKEN`, `DURATION`,

@@ -55,7 +55,7 @@ prisma/
 │   ├── users.prisma                # User (owned by the users module)
 │   └── auth.prisma                 # Credential, Session, RefreshToken, VerificationCode,
 │                                   # OAuthAccount (owned by the auth module)
-├── seed.ts                         # Two demo users with no password (pnpm prisma:seed)
+├── seed.ts                         # Two demo users with no password (pnpm prisma:seed); the full demo world is pnpm demo:world (src/bootstrap/demo-world.ts)
 └── migrations/                     # Migration history
 
 src/shared/infrastructure/persistence/database/

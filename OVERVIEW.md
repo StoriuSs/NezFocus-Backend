@@ -881,7 +881,7 @@ Postgres, uploads, Redis and monitoring off it, in the order that pays.
 │   ├── modules/social/         # Friends, blocks, direct messages, one-to-one calls (by area, D-243)
 │   ├── maintenance/            # Scheduled jobs (maintenance-tasks.ts)
 │   ├── shared/                 # Everything cross-cutting
-│   └── bootstrap/              # Scripts: env check, OpenAPI export, user roles, cloud sync
+│   └── bootstrap/              # Scripts: env check, OpenAPI export, user roles, cloud sync, load-test accounts, demo world
 ├── prisma/                     # Schema (models/auth.prisma, users.prisma, servers.prisma, messaging.prisma, tasks.prisma, notifications.prisma, voice.prisma, study.prisma, social.prisma) and migrations
 ├── test/                       # e2e and integration suites
 ├── k6/                         # Load-test scripts

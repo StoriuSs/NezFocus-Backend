@@ -103,8 +103,8 @@ export function composeFilePaths(dir: string): string[] {
  * Keys read by the tooling in this repository rather than by the app, the
  * compose files or deploy.sh: `pnpm monitoring:cloud-sync` uses the first two
  * to reach the Grafana of a Grafana Cloud stack, `pnpm prisma:check` the next
- * (prisma.config.ts), and `pnpm load:accounts` the LOAD_* keys the k6 scripts
- * also read.
+ * (prisma.config.ts), `pnpm load:accounts` the LOAD_* keys the k6 scripts
+ * also read, and `pnpm demo:world` the DEMO_* keys.
  */
 export const TOOL_KEYS: readonly string[] = [
     'GRAFANA_CLOUD_GRAFANA_URL',
@@ -112,7 +112,9 @@ export const TOOL_KEYS: readonly string[] = [
     'SHADOW_DATABASE_URL',
     'LOAD_EMAIL',
     'LOAD_PASSWORD',
-    'LOAD_USER_COUNT'
+    'LOAD_USER_COUNT',
+    'DEMO_PASSWORD',
+    'DEMO_LEAD_SECONDS'
 ]
 
 /** Variables a compose file interpolates: `${NAME}`, `${NAME:-default}`, `${NAME:?message}`. */
