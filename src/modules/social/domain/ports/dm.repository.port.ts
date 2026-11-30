@@ -49,10 +49,12 @@ export interface DmRepositoryPort {
     open(userId: string, otherId: string): Promise<OpenedDm>
     /**
      * Closes the DM on `userId`'s side, now by the app's clock, which
-     * stamps messages too (isShownDm). Null when it is not one of
-     * theirs; false when it was closed already (the mark stays as it was).
+     * stamps messages too (isShownDm), if their mark is still `markRead`
+     * (null: open; a date: closed, then shown again by a later message).
+     * Null when it is not one of theirs; false when the mark changed
+     * meanwhile (closed by another tab: the mark stays as it is).
      */
-    close(userId: string, channelId: string): Promise<boolean | null>
+    close(userId: string, channelId: string, markRead: Date | null): Promise<boolean | null>
     /** Every DM of the person, closed ones too, in no order. */
     entriesOf(userId: string): Promise<DmEntry[]>
     /** One DM of the person, or null when it is not one of theirs. */

@@ -1,5 +1,6 @@
 import { Inject } from '@nestjs/common'
 import { CommandHandler, EventBus, ICommandHandler } from '@nestjs/cqrs'
+import { LAST_MESSAGES, LastMessagesPort } from '@/modules/messaging'
 import { MEMBERSHIP, MembershipPort } from '@/modules/servers'
 import { USER_DIRECTORY, UserDirectoryPort } from '@/modules/users'
 import {
@@ -7,6 +8,7 @@ import {
     DM_REPOSITORY,
     DmNotFoundError,
     DmRepositoryPort,
+    isShownDm,
     PersonNotFoundError,
     RELATIONSHIP_REPOSITORY,
     RelationshipRepositoryPort
@@ -54,23 +56,28 @@ export class OpenDmHandler implements ICommandHandler<OpenDmCommand> {
 
 /**
  * Closes a DM of mine on my side (D-244): it leaves my list, and its unread
- * no longer counts, until a message comes after. Closed already: nothing
- * changes. Someone else's, or none: not found.
+ * no longer counts, until a message comes after. Closed already (not shown,
+ * isShownDm): nothing changes. Closed once and shown again by a later
+ * message: a new mark, after that message. Someone else's, or none: not found.
  */
 @CommandHandler(CloseDmCommand)
 export class CloseDmHandler implements ICommandHandler<CloseDmCommand> {
     constructor(
         @Inject(DM_REPOSITORY) private readonly dms: DmRepositoryPort,
+        @Inject(LAST_MESSAGES) private readonly lastMessages: LastMessagesPort,
         private readonly events: EventBus
     ) {}
 
     async execute({ userId, channelId }: CloseDmCommand): Promise<void> {
-        const pair = await this.dms.find(channelId)
-        if (!pair?.userIds.includes(userId)) throw new DmNotFoundError(channelId)
-        const closed = await this.dms.close(userId, channelId)
+        const entry = await this.dms.entryOf(userId, channelId)
+        if (!entry) throw new DmNotFoundError(channelId)
+        if (entry.closedAt) {
+            const [last] = await this.lastMessages.lastMessagesOf([channelId])
+            if (!isShownDm(entry.closedAt, last?.createdAt ?? null)) return
+        }
+        const closed = await this.dms.close(userId, channelId, entry.closedAt)
         if (closed === null) throw new DmNotFoundError(channelId)
-        const otherId = pair.userIds.find((id) => id !== userId)!
-        if (closed) this.events.publish(new DmChangedEvent(userId, channelId, 'closed', otherId))
+        if (closed) this.events.publish(new DmChangedEvent(userId, channelId, 'closed', entry.other.id))
     }
 }
 

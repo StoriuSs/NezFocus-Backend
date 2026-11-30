@@ -274,6 +274,22 @@ describe('Direct messages (integration)', () => {
             const row = await prisma.dmChannel.findUniqueOrThrow({ where: { channelId: dm } })
             expect(low === users.an.id ? row.lowClosedAt : row.highClosedAt).toBeNull()
         })
+
+        it('closes again one a later message showed again, until the next message (A3)', async () => {
+            await share('binh')
+            const dm = (await open('an', 'binh')).body.data.id
+            await send('binh', dm, 'Tin một')
+            expect((await close('an', dm)).status).toBe(200)
+            await send('binh', dm, 'Tin hai')
+            expect((await listed('an')).map((one) => one.id)).toEqual([dm])
+
+            expect((await close('an', dm)).status).toBe(200)
+            expect(await listed('an')).toEqual([])
+            expect((await readStates('an')).map((state) => state.channel_id)).not.toContain(dm)
+
+            await send('binh', dm, 'Tin ba')
+            expect((await listed('an')).map((one) => one.id)).toEqual([dm])
+        })
     })
 
     describe('mentions in a DM (D-238)', () => {

@@ -56,7 +56,7 @@ describe('PublishDmChangeHandler (SRS 5.2, D-242, D-244)', () => {
         const { world, told, rooms, handler, channelId } = await setUp()
 
         await handler.handle(new DmChangedEvent('an', channelId, 'reopened', 'binh'))
-        await world.dms.close('an', channelId)
+        await world.dms.close('an', channelId, null)
         await handler.handle(new DmChangedEvent('an', channelId, 'closed', 'binh'))
 
         expect(rooms.join).not.toHaveBeenCalled()
@@ -68,7 +68,7 @@ describe('PublishDmChangeHandler (SRS 5.2, D-242, D-244)', () => {
 
     it('says whether it is shown as the row stands, whichever event comes last (two tabs at once)', async () => {
         const { world, told, handler, channelId } = await setUp()
-        await world.dms.close('an', channelId)
+        await world.dms.close('an', channelId, null)
 
         // The opening's event told after the close it raced with.
         await handler.handle(new DmChangedEvent('an', channelId, 'reopened', 'binh'))

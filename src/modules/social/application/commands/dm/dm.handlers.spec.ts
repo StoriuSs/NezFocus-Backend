@@ -7,7 +7,7 @@ import { CloseDmHandler, OpenDmHandler } from './dm.handlers'
 function setUp() {
     const world = socialWorld()
     const opener = new OpenDmHandler(world.dms, world.relationships, world.membership, world.users, world.eventBus)
-    const closer = new CloseDmHandler(world.dms, world.eventBus)
+    const closer = new CloseDmHandler(world.dms, world.lastMessages, world.eventBus)
     return {
         world,
         open: (userId: string, otherId: string) => opener.execute(new OpenDmCommand(userId, otherId)),
@@ -159,6 +159,22 @@ describe('CloseDmHandler (D-244)', () => {
 
         expect(world.dmRows.get(channelId)!.lowClosedAt).toEqual(mark)
         expect(world.published(DmChangedEvent)).toEqual([])
+    })
+
+    it('closes again one a later message showed again: a new mark, after that message, and says so', async () => {
+        const { world, open, close } = setUp()
+        const { channelId } = await open('an', 'binh')
+        await close('an', channelId)
+        const first = world.dmRows.get(channelId)!.lowClosedAt!
+        world.say(channelId, 'binh')
+        world.eventBus.publish.mockClear()
+
+        await close('an', channelId)
+
+        const mark = world.dmRows.get(channelId)!.lowClosedAt!
+        expect(mark.getTime()).toBeGreaterThan(first.getTime())
+        expect(mark.getTime()).toBeGreaterThan(world.clock.now.getTime() - 60_000)
+        expect(world.published(DmChangedEvent)).toEqual([new DmChangedEvent('an', channelId, 'closed', 'binh')])
     })
 
     it('answers not found for someone else’s DM, or none', async () => {

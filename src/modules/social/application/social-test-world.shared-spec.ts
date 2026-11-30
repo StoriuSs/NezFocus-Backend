@@ -285,11 +285,11 @@ export function socialWorld() {
             })
             return { channelId, created: true, reopened: false }
         }),
-        close: jest.fn(async (userId: string, channelId: string) => {
+        close: jest.fn(async (userId: string, channelId: string, markRead: Date | null) => {
             const row = dmRows.get(channelId)
             if (!row || (row.low !== userId && row.high !== userId)) return null
             const side = row.low === userId ? 'lowClosedAt' : 'highClosedAt'
-            if (row[side]) return false
+            if (row[side]?.getTime() !== markRead?.getTime()) return false
             row[side] = tick()
             return true
         }),

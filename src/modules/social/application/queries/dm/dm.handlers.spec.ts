@@ -83,7 +83,7 @@ describe('ListMyDmsHandler (REQ-SOCIAL-04, D-244)', () => {
     it('leaves out a DM I closed until a message comes after', async () => {
         const { world, list } = await setUp()
         world.say('dm-an-binh', 'binh')
-        await world.dms.close('an', 'dm-an-binh')
+        await world.dms.close('an', 'dm-an-binh', null)
 
         expect((await list('an')).map((dm) => dm.id)).toEqual(['dm-an-dung'])
         world.say('dm-an-binh', 'binh')

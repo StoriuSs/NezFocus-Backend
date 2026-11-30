@@ -108,16 +108,16 @@ export class PrismaDmRepository implements DmRepositoryPort {
         })
     }
 
-    async close(userId: string, channelId: string): Promise<boolean | null> {
+    async close(userId: string, channelId: string, markRead: Date | null): Promise<boolean | null> {
         const row = await this.prisma.dmChannel.findFirst({
             where: { channelId, ...mine(userId) },
             select: { userLowId: true }
         })
         if (!row) return null
         const myMark = markOf(row.userLowId === userId)
-        // Only if still open: a second close keeps the first mark, and the messages after it.
+        // Only if the mark is still the one read: two closes at once stamp it once.
         const { count } = await this.prisma.dmChannel.updateMany({
-            where: { channelId, [myMark]: null },
+            where: { channelId, [myMark]: markRead },
             data: { [myMark]: new Date() }
         })
         return count > 0
