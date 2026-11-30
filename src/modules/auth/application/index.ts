@@ -52,6 +52,8 @@ export * from './commands/verify-email-code/verify-email-code.handler'
 // Queries
 export * from './queries/get-auth-options/get-auth-options.query'
 export * from './queries/get-auth-options/get-auth-options.handler'
+export * from './queries/get-sign-in-methods/get-sign-in-methods.query'
+export * from './queries/get-sign-in-methods/get-sign-in-methods.handler'
 export * from './queries/list-sessions/list-sessions.query'
 export * from './queries/list-sessions/list-sessions.handler'
 

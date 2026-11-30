@@ -18,6 +18,7 @@ import {
     RestoreAccountHandler,
     CURRENT_PASSWORD,
     GetAuthOptionsHandler,
+    GetSignInMethodsHandler,
     SendEmailCodeHandler,
     SignInGate,
     SessionEnds,
@@ -96,7 +97,7 @@ const CommandHandlers = [
     RestoreAccountHandler
 ]
 
-const QueryHandlers = [GetAuthOptionsHandler, ListSessionsHandler]
+const QueryHandlers = [GetAuthOptionsHandler, GetSignInMethodsHandler, ListSessionsHandler]
 
 const EventHandlers = [EndSessionsOfDeletedAccountHandler, RefreshCachedUserHandler]
 

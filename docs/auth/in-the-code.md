@@ -156,7 +156,7 @@ answer.
 |---|---|
 | [auth.controller.ts](../../src/modules/auth/presentation/http/auth.controller.ts) | `email-code`, `email-code/verify`, `login`, `refresh`, `logout`, `complete-account`, `options` |
 | [sessions.controller.ts](../../src/modules/auth/presentation/http/sessions.controller.ts) | `GET sessions`, `DELETE sessions`, `DELETE sessions/:id` (the list of signed-in devices, D-75) |
-| [password.controller.ts](../../src/modules/auth/presentation/http/password.controller.ts) | `forgot-password`, `reset-password`, `change-password` |
+| [password.controller.ts](../../src/modules/auth/presentation/http/password.controller.ts) | `forgot-password`, `reset-password`, `change-password`, `GET sign-in-methods` (D-261) |
 | [account-deletion.controller.ts](../../src/modules/auth/presentation/http/account-deletion.controller.ts) | `account/delete`, `account/restore` |
 | [oauth.controller.ts](../../src/modules/auth/presentation/http/oauth.controller.ts) | `:provider`, `:provider/callback` (Google) |
 
@@ -238,6 +238,7 @@ its command: `<name>.command.ts` and `<name>.handler.ts`.
 | `GET /auth/{provider}` | `StartOAuthCommand` | [start-oauth/](../../src/modules/auth/application/commands/start-oauth/) |
 | `GET /auth/{provider}/callback` | `FinishOAuthCommand` | [finish-oauth/](../../src/modules/auth/application/commands/finish-oauth/) |
 | `GET /auth/options` | `GetAuthOptionsQuery`: reads `OAUTH_PROVIDERS` | [get-auth-options/](../../src/modules/auth/application/queries/get-auth-options/) |
+| `GET /auth/sign-in-methods` | `GetSignInMethodsQuery`: a password, and the providers linked (D-261) | [get-sign-in-methods/](../../src/modules/auth/application/queries/get-sign-in-methods/) |
 | (the `maintenance` queue, hourly) | `CleanUpAuthCommand` | [clean-up-auth/](../../src/modules/auth/application/commands/clean-up-auth/) |
 
 Each handler's doc comment says what it promises and why (for example, why

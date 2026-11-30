@@ -1,5 +1,5 @@
 import { OAuthSignInError } from '@/modules/auth/domain'
-import { FinishOAuthCommand, safeReturnPath, StartOAuthCommand } from '..'
+import { FinishOAuthCommand, GetSignInMethodsQuery, safeReturnPath, StartOAuthCommand } from '..'
 import { CLIENT, PASSWORD, sessionOf, setup, World } from './auth-test-world.shared-spec'
 
 /** Leave for the provider, come back with a code, as the browser would. */
@@ -18,6 +18,26 @@ const failure = (promise: Promise<unknown>) =>
     )
 
 describe('Signing in with Google', () => {
+    it('lists Google among the ways the account signs in once it is linked (D-261)', async () => {
+        const w = setup()
+        const owner = w.account()
+        const methods = () => w.signInMethods.execute(new GetSignInMethodsQuery(owner.id))
+        expect(await methods()).toEqual({ password: true, providers: [] })
+
+        await viaGoogle(w)
+
+        expect(await methods()).toEqual({ password: true, providers: ['google'] })
+    })
+
+    it('says when an account made with Google has no password yet', async () => {
+        const w = setup()
+        const account = w.googleAccount()
+
+        const methods = await w.signInMethods.execute(new GetSignInMethodsQuery(account.id))
+
+        expect(methods).toEqual({ password: false, providers: ['google'] })
+    })
+
     it("refuses a return that is not this browser's: another state, or no cookie", async () => {
         const w = setup()
         const mine = await w.startOAuth.execute(new StartOAuthCommand('google', '/'))

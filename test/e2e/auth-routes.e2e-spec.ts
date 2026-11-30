@@ -4,7 +4,12 @@ import { ConfigService } from '@nestjs/config'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import request from 'supertest'
 import { AUTH_CONTROLLERS, AuthCookies, OAuthController } from '@/modules/auth/presentation'
-import { GetAuthOptionsQuery, ListSessionsQuery, StartOAuthCommand } from '@/modules/auth/application'
+import {
+    GetAuthOptionsQuery,
+    GetSignInMethodsQuery,
+    ListSessionsQuery,
+    StartOAuthCommand
+} from '@/modules/auth/application'
 
 /**
  * The /auth routes live in five controllers, and one of them,
@@ -15,7 +20,8 @@ import { GetAuthOptionsQuery, ListSessionsQuery, StartOAuthCommand } from '@/mod
  */
 const STATIC_GETS: [path: string, query: Type][] = [
     ['/api/v1/auth/options', GetAuthOptionsQuery],
-    ['/api/v1/auth/sessions', ListSessionsQuery]
+    ['/api/v1/auth/sessions', ListSessionsQuery],
+    ['/api/v1/auth/sign-in-methods', GetSignInMethodsQuery]
 ]
 
 describe('The /auth routes across their controllers (e2e)', () => {

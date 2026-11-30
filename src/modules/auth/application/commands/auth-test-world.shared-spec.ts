@@ -52,6 +52,7 @@ import {
     DeleteOwnAccountHandler,
     FinishOAuthHandler,
     ForgotPasswordHandler,
+    GetSignInMethodsHandler,
     LoginCommand,
     ListSessionsHandler,
     LoginHandler,
@@ -639,6 +640,7 @@ export function setup() {
         logout: new LogoutHandler(sessions, tokens, sessionEnds, bus),
         refresh: new RefreshHandler(sessions, tokens, cache, sessionEnds, events, settings),
         listSessions: new ListSessionsHandler(sessions),
+        signInMethods: new GetSignInMethodsHandler(credentials, oauthAccounts),
         revokeSession: new RevokeSessionHandler(sessions, sessionEnds),
         revokeOtherSessions: new RevokeOtherSessionsHandler(sessions, sessionEnds),
         /** Forgot password, waiting for the email it queues after answering. */

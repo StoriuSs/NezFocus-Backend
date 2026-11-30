@@ -5,7 +5,7 @@ import { PrismaService } from '@/shared/infrastructure/persistence/database/pris
 import { OAUTH_PROVIDERS } from '@/modules/auth/application/ports'
 import { OpenIdConnectProvider } from '@/modules/auth/infrastructure/adapters/openid-connect-provider.adapter'
 import { FakeOidcIssuer, FakeIdentity } from './fake-oidc-issuer'
-import { bootApp, closeApp, cookieOf, FRONTEND, pair } from './helpers'
+import { bootApp, closeApp, completeAccount, cookieOf, FRONTEND, pair, Post } from './helpers'
 import { testClientIp } from './targets'
 
 /**
@@ -20,6 +20,7 @@ import { testClientIp } from './targets'
  */
 describe('Sign-in with another provider over HTTP (integration)', () => {
     const CLIENT_IP = testClientIp()
+    const PASSWORD = 'Harbour-Lantern-42'
     const issuer = new FakeOidcIssuer()
 
     let app: NestExpressApplication
@@ -48,6 +49,19 @@ describe('Sign-in with another provider over HTTP (integration)', () => {
     }
 
     const errorOf = (res: request.Response) => new URL(res.headers.location).searchParams.get('error')
+    const post: Post = (path, body = {}, accessToken) => {
+        const req = api().post(`/api/v1/${path}`).set('X-Forwarded-For', CLIENT_IP).set('Origin', FRONTEND)
+        return (accessToken ? req.set('Authorization', `Bearer ${accessToken}`) : req).send(body)
+    }
+    /** The access token for the refresh cookie a sign-in set, as /auth/callback trades it. */
+    async function accessTokenOf(signedIn: request.Response): Promise<string> {
+        const refreshed = await api()
+            .post('/api/v1/auth/refresh')
+            .set('Origin', FRONTEND)
+            .set('Cookie', pair(cookieOf(signedIn, 'refresh_token')))
+        expect(refreshed.status).toBe(200)
+        return refreshed.body.data.access_token as string
+    }
 
     beforeAll(async () => {
         await issuer.start()
@@ -78,13 +92,9 @@ describe('Sign-in with another provider over HTTP (integration)', () => {
         const email = address()
         const res = await signInAs(person(email))
         expect(res.headers.location).toBe(`${FRONTEND}/auth/callback?redirect=%2Fprofile`)
-        const refreshed = await api()
-            .post('/api/v1/auth/refresh')
-            .set('Origin', FRONTEND)
-            .set('Cookie', pair(cookieOf(res, 'refresh_token')))
         const me = await api()
             .get('/api/v1/users/me')
-            .set('Authorization', `Bearer ${refreshed.body.data.access_token}`)
+            .set('Authorization', `Bearer ${await accessTokenOf(res)}`)
         expect(me.body.data).toMatchObject({ email })
 
         try {
@@ -104,5 +114,15 @@ describe('Sign-in with another provider over HTTP (integration)', () => {
         } finally {
             issuer.tamper = {}
         }
+    })
+
+    it('says how the account signs in: Google linked, and the password set when completing it (D-261)', async () => {
+        const accessToken = await accessTokenOf(await signInAs(person(address())))
+        await completeAccount(post, accessToken, PASSWORD)
+
+        const methods = await api().get('/api/v1/auth/sign-in-methods').set('Authorization', `Bearer ${accessToken}`)
+
+        expect([methods.status, methods.body.data]).toEqual([200, { password: true, providers: ['google'] }])
+        expect((await api().get('/api/v1/auth/sign-in-methods')).status).toBe(401)
     })
 })

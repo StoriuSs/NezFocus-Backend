@@ -373,7 +373,7 @@ to be running.
 
 | Suite | What it checks |
 |---|---|
-| `auth-routes` | the fixed `GET /auth/options` and `/auth/sessions` reach their own handlers, because `OAuthController` (`GET auth/:provider`) is registered last |
+| `auth-routes` | the fixed `GET /auth/options`, `/auth/sessions` and `/auth/sign-in-methods` reach their own handlers, because `OAuthController` (`GET auth/:provider`) is registered last |
 | `openapi-contract` | users responses match the committed `openapi.json`, which the web app's types are generated from ([openapi.md](./openapi.md)) |
 | `exception-filter` | a server error answers without its detail |
 | `idempotency-replay` | `@Idempotent`: another user's key never replays my answer; the same key with another body is refused ([idempotency.md](./idempotency.md)) |

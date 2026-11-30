@@ -237,6 +237,7 @@ reads `revoked`: nothing is being deleted any more.
 | `POST /auth/account/delete` | Signed in | 200 | [Delete the account](#delete-the-account) |
 | `POST /auth/account/restore` | Signed in, waiting to be deleted | 200 | [Restore the account](#restore-the-account) |
 | `GET /auth/options` | Public | 200 | [Sign-in options](#sign-in-options) |
+| `GET /auth/sign-in-methods` | Signed in, completed | 200 | [How the account signs in](#how-the-account-signs-in) |
 | `GET /auth/{provider}` | Browser navigation | 302 | [Start a provider sign-in](#start-a-provider-sign-in) |
 | `GET /auth/{provider}/callback` | Browser navigation (from Google) | 302 | [Provider callback](#provider-callback) |
 | `GET /users/me` | Signed in | 200 | [The current user](#the-current-user) |
@@ -705,6 +706,23 @@ loads.
 | `data` field | Type | Meaning |
 |---|---|---|
 | `providers` | string[] | Configured providers, for example `["google"]`; `[]` when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are empty. Show a "Continue with ..." button per id |
+
+**Errors:** none of its own.
+
+### How the account signs in
+
+`GET /api/v1/auth/sign-in-methods` · Signed in, completed
+
+For the account settings page: whether the account has a password, and the
+providers linked to it (the "Google · Linked" row, D-261). A provider stays
+listed after its keys are removed from the server: the link is still there.
+
+**Success:** `200`.
+
+| `data` field | Type | Meaning |
+|---|---|---|
+| `password` | boolean | The account has a password. Always `true` once the account is completed (D-130) |
+| `providers` | string[] | Providers linked to the account, by id, sorted: `["google"]` or `[]` |
 
 **Errors:** none of its own.
 
