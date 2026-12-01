@@ -637,7 +637,7 @@ describe('DeleteMessageHandler (REQ-MSG-05)', () => {
         await remove('binh', message.id)
 
         expect(saved[0]).toMatchObject({ deleted: true, content: '' })
-        expect(events.publish).toHaveBeenCalledWith(new MessageDeletedEvent(message.id, 'hoi-dap'))
+        expect(events.publish).toHaveBeenCalledWith(new MessageDeletedEvent(message.id, 'hoi-dap', 'binh', 'binh'))
     })
 
     it('lets the author delete in a channel only managers may post in', async () => {
@@ -646,13 +646,14 @@ describe('DeleteMessageHandler (REQ-MSG-05)', () => {
         await expect(remove('binh', message.id)).resolves.toBeUndefined()
     })
 
-    it("lets MANAGE_MESSAGES delete someone else's message", async () => {
-        const { remove, seed, saved } = world()
+    it("lets MANAGE_MESSAGES delete someone else's message, saying who did (D-114: it closes its reports)", async () => {
+        const { remove, seed, saved, events } = world()
         const message = seed('hoi-dap', 'binh')
 
         await remove('chi', message.id)
 
         expect(saved[0]?.deleted).toBe(true)
+        expect(events.publish).toHaveBeenCalledWith(new MessageDeletedEvent(message.id, 'hoi-dap', 'chi', 'binh'))
     })
 
     it("refuses someone else's message without MANAGE_MESSAGES", async () => {
@@ -920,15 +921,15 @@ describe('DeleteRecentMessagesHandler (D-181)', () => {
         ])
     })
 
-    it('tells each channel which messages went, a batch per event, nothing for a channel with none', async () => {
+    it('tells each channel which messages went and who banned, a batch per event, nothing for a channel with none', async () => {
         const { handler, events } = world()
 
-        await handler.execute(new DeleteRecentMessagesCommand('ot', 'khanh', FROM, TO))
+        await handler.execute(new DeleteRecentMessagesCommand('ot', 'khanh', FROM, TO, 'binh'))
 
         expect(events.publish.mock.calls.map(([event]) => event)).toEqual([
-            new MessagesBulkDeletedEvent('hoi-dap', ids('h', DELETE_BATCH)),
-            new MessagesBulkDeletedEvent('hoi-dap', ['h-a', 'h-b']),
-            new MessagesBulkDeletedEvent('tai-lieu', ['t-0'])
+            new MessagesBulkDeletedEvent('hoi-dap', ids('h', DELETE_BATCH), 'binh'),
+            new MessagesBulkDeletedEvent('hoi-dap', ['h-a', 'h-b'], 'binh'),
+            new MessagesBulkDeletedEvent('tai-lieu', ['t-0'], 'binh')
         ])
     })
 

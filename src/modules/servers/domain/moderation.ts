@@ -26,11 +26,13 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * The messages a ban deletes: those the one banned sent from `from` to `to`,
- * the moment of the ban, so any sent after being let back in stay (D-181).
+ * the moment of the ban, so any sent after being let back in stay (D-181);
+ * and who banned, as reports name who deleted a reported message (D-114, D-264).
  */
 export interface MessageWindow {
     from: Date
     to: Date
+    bannedById: string
 }
 
 export interface ModerationState {
@@ -111,7 +113,7 @@ export function planBan(
     }
     requireTarget(state, userId)
     const deleteMessages = deleteMessageDays
-        ? { from: new Date(now.getTime() - deleteMessageDays * DAY_MS), to: now }
+        ? { from: new Date(now.getTime() - deleteMessageDays * DAY_MS), to: now, bannedById: state.member.userId }
         : null
     return [{ kind: 'ban', userId, reason: kept, bannedById: state.member.userId, deleteMessages }]
 }

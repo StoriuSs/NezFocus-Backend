@@ -5,6 +5,7 @@ import { MentionReason, NotificationType } from '../../../domain'
 import { NotificationActorResponseDto } from './notification-actor.response.dto'
 import { NotificationCallResponseDto } from './notification-call.response.dto'
 import { NotificationMessageResponseDto } from './notification-message.response.dto'
+import { NotificationReportResponseDto } from './notification-report.response.dto'
 import { NotificationServerResponseDto } from './notification-server.response.dto'
 import { NotificationTaskResponseDto } from './notification-task.response.dto'
 
@@ -18,7 +19,9 @@ const TYPES: NotificationType[] = [
     'moderation',
     'friend_request',
     'friend_accepted',
-    'missed_call'
+    'missed_call',
+    'reports_pending',
+    'report_reviewed'
 ]
 const REASONS: MentionReason[] = ['user', 'role', 'everyone', 'here']
 
@@ -32,7 +35,9 @@ const REASONS: MentionReason[] = ['user', 'role', 'everyone', 'here']
  * A friend request: who asked as `actor` and their `note`, if any; a request
  * accepted: who accepted as `actor` (D-111). A missed call: the caller as
  * `actor`, the call's message in the DM, and `call` (video or not, D-255 3).
- * These belong to no server (D-242). The client names the channel and server of other items from its
+ * These belong to no server (D-242). A report item (D-112, D-113, D-264):
+ * `server` with its name; a reviewed one also `report`, and the channel of
+ * a reported message. The client names the channel and server of other items from its
  * list of servers.
  */
 export class NotificationResponseDto {
@@ -118,6 +123,14 @@ export class NotificationResponseDto {
     @ValidateNested()
     @Type(() => NotificationCallResponseDto)
     call: NotificationCallResponseDto | null
+
+    /** A report reviewed: what was reported and whose; null for every other item (D-264). */
+    @Expose()
+    @ApiProperty({ type: NotificationReportResponseDto, nullable: true })
+    @IsOptional()
+    @ValidateNested()
+    @Type(() => NotificationReportResponseDto)
+    report: NotificationReportResponseDto | null
 
     /** Null while unread. */
     @Expose()

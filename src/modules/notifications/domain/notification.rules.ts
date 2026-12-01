@@ -1,7 +1,7 @@
 /**
- * The kinds of inbox item (spec 06): those of M3, and M6's friend requests and
- * missed calls, which belong to no server (D-242); reports come with M7
- * (D-144).
+ * The kinds of inbox item (spec 06): those of M3, M6's friend requests and
+ * missed calls, which belong to no server (D-242), and M7's two of reports
+ * (D-112, D-113, D-264).
  */
 export type NotificationType =
     | 'mention'
@@ -14,6 +14,8 @@ export type NotificationType =
     | 'friend_request'
     | 'friend_accepted'
     | 'missed_call'
+    | 'reports_pending'
+    | 'report_reviewed'
 
 /** The items of friend requests (D-111, D-242): a request to me, and my request accepted. */
 export type FriendItemType = 'friend_request' | 'friend_accepted'
@@ -157,6 +159,16 @@ export interface ServerItemFacts {
     /** A timeout: when it ends. */
     timeoutUntil: Date | null
     reason: string | null
+}
+
+/**
+ * What a `report_reviewed` item keeps as it was when made (D-112, spec 06):
+ * a message or a profile, and whose, by the name it showed then ("về tin
+ * nhắn của Khánh"). Never what was done or by whom.
+ */
+export interface ReportItemFacts {
+    target: 'message' | 'profile'
+    personName: string | null
 }
 
 /**

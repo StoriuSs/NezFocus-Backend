@@ -157,6 +157,14 @@ export const MESSAGES = {
         CALLS_FETCHED: 'Calls fetched'
     },
 
+    REPORTS: {
+        REPORT_SENT: 'Report sent',
+        RECIPIENTS_CHECKED: 'Report recipients checked',
+        TARGETS_LISTED: 'Reports fetched',
+        TARGET_RESOLVED: 'Report handled',
+        COUNTS_FETCHED: 'Report counts fetched'
+    },
+
     // Health messages
     HEALTH: {
         CHECK_SUCCESS: 'Health check successful'

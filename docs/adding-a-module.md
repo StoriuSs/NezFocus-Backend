@@ -50,7 +50,7 @@ a request.
 
 Prisma models live in one file per module, under `prisma/models/`
 (`users.prisma` holds two models, `auth.prisma` five, `servers.prisma` nine,
-`messaging.prisma` six, `tasks.prisma` three, `notifications.prisma` and `voice.prisma` one each, `study.prisma` and `social.prisma` five each):
+`messaging.prisma` six, `tasks.prisma` three, `notifications.prisma` and `voice.prisma` one each, `study.prisma` and `social.prisma` five each, `reports.prisma` three):
 
 ```prisma
 // prisma/models/orders.prisma
@@ -264,7 +264,7 @@ has none), each folder named like the files in it; `messaging`, `tasks`
 `room-presence`, `session-control`, `session-timer`, `solo-session`, and
 the query area `study-stats`; D-226) and `social` (`relationship`,
 `block`, `dm`, and the query areas `relationship`, `person`, `dm`; D-243) too;
-`auth` and `users` keep one folder per use case. An area's handlers file has
+`auth`, `users` and `reports` (D-264) keep one folder per use case. An area's handlers file has
 one spec beside it; when several specs are merged into it, each handler's
 helpers go inside its own `describe` (NezFocus D-157). Under `application/`
 go only `commands/`, `queries/`, `events/`, `ports/` and `services/`, plus
@@ -495,7 +495,9 @@ D-247) through `FriendsModule`, `DmChannelsModule`, `BlockListModule`,
 `social.module.ts` (D-242): social on realtime, notifications, messaging,
 voice and servers. A module may also
 offer a port to the one that depends on it, from its own tables or sockets,
-exported by its Nest module: messaging's `LAST_MESSAGES`, realtime's
+exported by its Nest module: messaging's `LAST_MESSAGES` and
+`REPORTED_MESSAGES` (the messages reports copies, answered by the class
+`ReportedMessages` of messaging's `application/services`, D-264), realtime's
 `DM_ROOMS`, voice's `CALL_MEDIA` (a call's LiveKit room, answered by the
 class `CallMedia` of voice's `application/services`, D-239) and study's
 `SOLO_SESSIONS` (each person's Solo, D-247), which social imports. Servers and notifications

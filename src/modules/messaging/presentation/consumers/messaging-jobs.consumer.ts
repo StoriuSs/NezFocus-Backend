@@ -26,7 +26,9 @@ export class MessagingJobsConsumer extends WorkerHost {
             this.logger.warn(`Unknown messaging job "${job.name}" (${job.id}), ignored`)
             return
         }
-        const { serverId, userId, from, to } = job.data as DeleteRecentJob
-        await this.commandBus.execute(new DeleteRecentMessagesCommand(serverId, userId, new Date(from), new Date(to)))
+        const { serverId, userId, from, to, bannedById } = job.data as DeleteRecentJob
+        await this.commandBus.execute(
+            new DeleteRecentMessagesCommand(serverId, userId, new Date(from), new Date(to), bannedById ?? null)
+        )
     }
 }

@@ -38,6 +38,8 @@ import {
     PublishPinsUpdatedHandler,
     PublishReactionAddedHandler,
     PublishReactionRemovedHandler,
+    REPORTED_MESSAGES,
+    ReportedMessages,
     PublishReadStateUpdatedHandler,
     PublishTypingHandler,
     PublishUpdatedMessageHandler,
@@ -88,7 +90,8 @@ import {
  * SystemMessagesModule below (D-180). A DM asks social (DM_ACCESS, given by
  * its global DmAccessModule) who its two people are and whether one may
  * still message the other; gives social the last message of each
- * conversation (LAST_MESSAGES, D-244).
+ * conversation (LAST_MESSAGES, D-244); gives reports the messages they copy
+ * and links to their copied files (REPORTED_MESSAGES, D-264).
  */
 @Module({
     imports: [
@@ -111,6 +114,7 @@ import {
         { provide: PIN_REPOSITORY, useClass: PrismaPinRepository },
         { provide: READ_STATE_REPOSITORY, useClass: PrismaReadStateRepository },
         { provide: LAST_MESSAGES, useClass: PrismaLastMessages },
+        { provide: REPORTED_MESSAGES, useClass: ReportedMessages },
         // RateLimiter comes from the global CacheModule.
         { provide: SEND_LIMIT, useExisting: RateLimiter },
         ...ATTACHMENT_COMMAND_HANDLERS,
@@ -140,7 +144,7 @@ import {
         NotifyChannelReadHandler,
         MessagingJobsConsumer
     ],
-    exports: [LAST_MESSAGES]
+    exports: [LAST_MESSAGES, REPORTED_MESSAGES]
 })
 export class MessagingModule {}
 

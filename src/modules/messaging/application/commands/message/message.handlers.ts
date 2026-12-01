@@ -278,7 +278,7 @@ export class DeleteMessageHandler implements ICommandHandler<DeleteMessageComman
         if (!manages && message.author?.id !== userId) throw new CannotDeleteMessageError()
 
         if (!(await this.messages.remove(messageId, message.channelId, now))) throw new MessageNotFoundError(messageId)
-        this.events.publish(new MessageDeletedEvent(messageId, message.channelId))
+        this.events.publish(new MessageDeletedEvent(messageId, message.channelId, userId, message.author?.id ?? null))
     }
 }
 
@@ -299,14 +299,14 @@ export class DeleteRecentMessagesHandler implements ICommandHandler<DeleteRecent
         private readonly events: EventBus
     ) {}
 
-    async execute({ serverId, userId, from, to }: DeleteRecentMessagesCommand): Promise<void> {
+    async execute({ serverId, userId, from, to, bannedById }: DeleteRecentMessagesCommand): Promise<void> {
         for (const channelId of await this.channels.channelIdsOf(serverId)) {
             // Each batch from the last one deleted: the rows emptied stay in the index.
             let after: string | null = null
             let ids: string[]
             do {
                 ids = await this.messages.removeRecent(channelId, userId, { from, to }, after, DELETE_BATCH, new Date())
-                if (ids.length) this.events.publish(new MessagesBulkDeletedEvent(channelId, ids))
+                if (ids.length) this.events.publish(new MessagesBulkDeletedEvent(channelId, ids, bannedById))
                 after = ids.at(-1) ?? after
             } while (ids.length === DELETE_BATCH)
         }

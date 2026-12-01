@@ -146,7 +146,7 @@ describe('planBan', () => {
     it('deletes their messages of the last day or week up to now, when asked (D-181)', () => {
         const day = 24 * 60 * 60 * 1000
         expect(planBan(as(an, dung), 'dung', null, 1, NOW)[0]).toMatchObject({
-            deleteMessages: { from: new Date(NOW.getTime() - day), to: NOW }
+            deleteMessages: { from: new Date(NOW.getTime() - day), to: NOW, bannedById: 'an' }
         })
         expect(planBan(as(an, dung), 'dung', null, 7, NOW)[0]).toMatchObject({
             deleteMessages: { from: new Date(NOW.getTime() - 7 * day), to: NOW }

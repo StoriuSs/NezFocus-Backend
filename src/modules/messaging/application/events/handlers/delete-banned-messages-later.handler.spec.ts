@@ -4,7 +4,7 @@ import { MessagePurgePort } from '../../ports'
 import { DeleteBannedMessagesLaterHandler } from './delete-banned-messages-later.handler'
 
 describe('DeleteBannedMessagesLaterHandler (D-181)', () => {
-    const window = { from: new Date('2026-11-09T09:00:00Z'), to: new Date('2026-11-16T09:00:00Z') }
+    const window = { from: new Date('2026-11-09T09:00:00Z'), to: new Date('2026-11-16T09:00:00Z'), bannedById: 'binh' }
     const setUp = () => {
         const purge = { deleteRecentLater: jest.fn().mockResolvedValue(undefined) }
         const handler = new DeleteBannedMessagesLaterHandler(purge as unknown as MessagePurgePort)

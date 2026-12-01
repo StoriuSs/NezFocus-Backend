@@ -17,6 +17,7 @@ import {
     PublishDeletedNotificationsHandler,
     PublishReadNotificationsHandler,
     READ_COMMAND_HANDLERS,
+    REPORT_ITEM_COMMAND_HANDLERS,
     SERVER_ITEM_COMMAND_HANDLERS,
     TASK_ITEM_COMMAND_HANDLERS
 } from './application'
@@ -46,6 +47,7 @@ import { NotificationsController } from './presentation'
         ...TASK_ITEM_COMMAND_HANDLERS,
         ...SERVER_ITEM_COMMAND_HANDLERS,
         ...CALL_ITEM_COMMAND_HANDLERS,
+        ...REPORT_ITEM_COMMAND_HANDLERS,
         ...FRIEND_ITEM_COMMAND_HANDLERS,
         ...READ_COMMAND_HANDLERS,
         CleanUpNotificationsHandler,

@@ -1,0 +1,129 @@
+// Owned by src/modules/reports (REQ-SAFE-01, SRS 7.1, 7.2, D-112 → D-114,
+// D-259, D-264): only it writes them.
+//
+// Reports are grouped by what they are about: one message, or one member's
+// profile in one server (a ReportTarget). Each person's report of it is a
+// Report. A target is open until a moderator handles it once, which closes
+// every report of it; a later report of the same thing opens a new target.
+
+/// What a target is about.
+enum ReportTargetKind {
+  /// A message in a channel of the server.
+  message
+  /// A member's profile as the server shows it: name, username, picture, bio.
+  profile
+}
+
+/// Where a target is (SRS 7.2): open → dismissed / actioned, never back.
+enum ReportTargetStatus {
+  open
+  /// Ignored ("Bỏ qua").
+  dismissed
+  /// Something was done: the message deleted, the person timed out, kicked
+  /// or banned, one or several.
+  actioned
+}
+
+/// Why someone reported it. A message has the first five and other; a
+/// profile has offensive_profile, impersonation, spam and other (D-112).
+enum ReportReason {
+  spam
+  cheating
+  harassment
+  sensitive
+  scam
+  offensive_profile
+  impersonation
+  other
+}
+
+/// One thing reported in a server, with the copy kept when it was first
+/// reported (REQ-SAFE-01): what moderators see, whatever happens to the
+/// message or the profile later.
+model ReportTarget {
+  id       String           @id @default(uuid(7))
+  /// A server removed for good takes its reports with it; their files go
+  /// with the daily clean-up (ReportFile).
+  serverId String
+  server   Server           @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  kind     ReportTargetKind
+
+  /// Whom it is about: the message's author, or the profile's owner. Never
+  /// shown their own reports (D-112).
+  userId String
+  user   User   @relation("ReportTargetUser", fields: [userId], references: [id], onDelete: Restrict)
+
+  /// A message target: the message and its channel. Plain ids, no keys: a
+  /// deleted message keeps its row, and one removed with its channel leaves
+  /// the copy (messaging owns those tables).
+  channelId String?
+  messageId String?
+
+  /// The copy, keys in camelCase. A message: its text, the people its text
+  /// names, its files (their copies' keys) and its author as shown then. A
+  /// profile: the name, username, picture (its copy's key) and bio.
+  snapshot Json
+
+  status       ReportTargetStatus @default(open)
+  /// Who handled it; null while open, or when it closed by itself because
+  /// a ban whose job was older than this rule deleted the message.
+  resolvedById String?
+  resolvedBy   User?              @relation("ReportTargetResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?          @db.Timestamptz(6)
+  /// What was done, in order: [{ type: "delete_message" }, { type:
+  /// "timeout", seconds }], or [{ type: "ignore" }]; and `via` where:
+  /// "report" (the Reports page), "channel" (the message deleted in its
+  /// channel), "ban" (deleted with a ban's recent messages, D-114).
+  resolution   Json?
+
+  /// When it was first reported: the queue is oldest first by this.
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  reports Report[]
+  files   ReportFile[]
+
+  // The open queue of a server, oldest first, and the handled one, newest
+  // handled first. One open target per message and per profile is a
+  // partial unique index in the migration.
+  @@index([serverId, status, createdAt])
+  @@index([serverId, status, resolvedAt])
+  @@index([messageId])
+  @@index([userId])
+  @@index([resolvedById])
+}
+
+/// One person's report of a target. Never shown with who made it.
+model Report {
+  id       String       @id @default(uuid(7))
+  targetId String
+  target   ReportTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  /// Who reported it, kept only for the "đã được xem xét" item and so one
+  /// person reports a thing once while it is open. An account deleted keeps
+  /// its reports (D-264).
+  reporterId String
+  reporter   User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  reason      ReportReason
+  /// Up to 500 characters; required with "other".
+  description String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  // Reporting again what one already reported while it is open makes no
+  // second report (REQ-SAFE-01).
+  @@unique([targetId, reporterId])
+  @@index([reporterId])
+}
+
+/// A file copied for a target (D-259): a message's files and thumbnails,
+/// the author's or the profile's picture, under `reports/<target id>/`.
+/// Kept apart from the target so the files of a target removed with its
+/// server are still found and deleted (D-264).
+model ReportFile {
+  key       String        @id
+  targetId  String?
+  target    ReportTarget? @relation(fields: [targetId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+
+  @@index([targetId])
+}

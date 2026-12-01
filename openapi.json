@@ -7079,6 +7079,334 @@
           "social"
         ]
       }
+    },
+    "/api/v1/reports/recipients": {
+      "get": {
+        "operationId": "ReportsController_recipients_v1",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serverId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportRecipientsResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether a report of this would reach anyone (D-113): the dialog asks as it opens.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "post": {
+        "operationId": "ReportsController_report_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID identifying one user intent",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a message or a profile. The same answer for a thing one reported\nalready while it waits (R9): nothing says what the queue holds.\nREPORT_NO_RECIPIENT when no one would see it (D-113); 429 with\n`reason: \"reports\"` past 20 a day.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/me/report-counts": {
+      "get": {
+        "operationId": "ReportsController_counts_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportCountsResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Per server where I receive reports and some wait, how many things (D-260).",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/servers/{serverId}/report-targets": {
+      "get": {
+        "operationId": "ReportTargetsController_list_v1",
+        "parameters": [
+          {
+            "name": "serverId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "open: the last target already shown.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "resolved: the page, from 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "enum": [
+                10,
+                50,
+                100
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportTargetPageResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "`open`: the things waiting, oldest first report first, 20 at a time\nafter `after` (R22). `resolved`: those handled, the last first, by page.",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/report-targets/{targetId}/resolve": {
+      "post": {
+        "operationId": "ReportTargetsController_resolve_v1",
+        "parameters": [
+          {
+            "name": "targetId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID identifying one user intent",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReportTargetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReportResolvedResponseDto"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Handle one thing once (D-260): \"ignore\", or the message deleted and /\nor one thing done to its person, through servers' and messaging's own\ncommands and rules. REPORT_ALREADY_RESOLVED, with who and what, when\nsomeone was first.",
+        "tags": [
+          "reports"
+        ]
+      }
     }
   },
   "info": {
@@ -10841,6 +11169,27 @@
           "video"
         ]
       },
+      "NotificationReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "enum": [
+              "message",
+              "profile"
+            ],
+            "type": "string"
+          },
+          "person_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name the person showed when reported; null for an account deleted then."
+          }
+        },
+        "required": [
+          "target",
+          "person_name"
+        ]
+      },
       "NotificationResponseDto": {
         "type": "object",
         "properties": {
@@ -10855,7 +11204,9 @@
               "moderation",
               "friend_request",
               "friend_accepted",
-              "missed_call"
+              "missed_call",
+              "reports_pending",
+              "report_reviewed"
             ],
             "type": "string"
           },
@@ -10916,6 +11267,16 @@
               }
             ]
           },
+          "report": {
+            "nullable": true,
+            "description": "A report reviewed: what was reported and whose; null for every other item (D-264).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationReportResponseDto"
+              }
+            ]
+          },
           "read_at": {
             "format": "date-time",
             "type": "string",
@@ -10963,6 +11324,7 @@
           "task",
           "server",
           "call",
+          "report",
           "read_at",
           "id",
           "server_id",
@@ -12262,6 +12624,570 @@
         "required": [
           "current",
           "incoming"
+        ]
+      },
+      "ReportRecipientsResponseDto": {
+        "type": "object",
+        "properties": {
+          "has_recipient": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "has_recipient"
+        ]
+      },
+      "CreateReportRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "enum": [
+              "spam",
+              "cheating",
+              "harassment",
+              "sensitive",
+              "scam",
+              "other",
+              "offensive_profile",
+              "impersonation"
+            ],
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string",
+            "description": "The message reported; or leave it out and name a profile.",
+            "format": "uuid"
+          },
+          "server_id": {
+            "type": "string",
+            "description": "A profile: the server it is reported in.",
+            "format": "uuid"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "A profile: whose.",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "Up to 500 characters, required with \"other\" (trimmed).",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReportCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "server_id": {
+            "type": "string"
+          },
+          "open": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "server_id",
+          "open"
+        ]
+      },
+      "ReportCountsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportCountResponseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ReportMentionedUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "display_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "display_name"
+        ]
+      },
+      "ReportFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          },
+          "url": {
+            "type": "string"
+          },
+          "download_url": {
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "size",
+          "content_type",
+          "width",
+          "height",
+          "url",
+          "download_url",
+          "thumbnail_url"
+        ]
+      },
+      "ReportMessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "mention_users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMentionedUserResponseDto"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportFileResponseDto"
+            }
+          },
+          "edited_at": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mention_users",
+          "files",
+          "edited_at",
+          "content",
+          "created_at"
+        ]
+      },
+      "ReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "enum": [
+              "spam",
+              "cheating",
+              "harassment",
+              "sensitive",
+              "scam",
+              "other",
+              "offensive_profile",
+              "impersonation"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "id",
+          "description",
+          "created_at"
+        ]
+      },
+      "ReportPersonResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "display_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatar_url": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "avatar_url"
+        ]
+      },
+      "ReportActionResponseDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "ignore",
+              "delete_message",
+              "timeout",
+              "kick",
+              "ban"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "type": "number"
+          },
+          "delete_message_days": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ReportResolutionResponseDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "nullable": true,
+            "description": "Null: a ban's job from before who banned was kept, or an account gone.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportPersonResponseDto"
+              }
+            ]
+          },
+          "via": {
+            "enum": [
+              "report",
+              "channel",
+              "ban"
+            ],
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportActionResponseDto"
+            }
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "via",
+          "actions",
+          "at"
+        ]
+      },
+      "ReportNowResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "nullable": true,
+            "description": "A message: still there, edited, or deleted; null for a profile.",
+            "enum": [
+              "present",
+              "edited",
+              "deleted"
+            ],
+            "type": "string"
+          },
+          "member": {
+            "enum": [
+              "present",
+              "timed_out",
+              "left",
+              "deleted"
+            ],
+            "type": "string"
+          },
+          "timeout_until": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "profile_changed": {
+            "type": "boolean"
+          },
+          "display_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Their name now; null once deleted."
+          }
+        },
+        "required": [
+          "message",
+          "member",
+          "timeout_until",
+          "profile_changed",
+          "display_name"
+        ]
+      },
+      "ReportActResponseDto": {
+        "type": "object",
+        "properties": {
+          "timeout": {
+            "type": "boolean"
+          },
+          "kick": {
+            "type": "boolean"
+          },
+          "ban": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "timeout",
+          "kick",
+          "ban"
+        ]
+      },
+      "ReportTargetResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "message",
+              "profile"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportMessageResponseDto"
+              }
+            ]
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportResponseDto"
+            }
+          },
+          "resolution": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportResolutionResponseDto"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "channel_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "message_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "person": {
+            "$ref": "#/components/schemas/ReportPersonResponseDto"
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "now": {
+            "$ref": "#/components/schemas/ReportNowResponseDto"
+          },
+          "act": {
+            "$ref": "#/components/schemas/ReportActResponseDto"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When it was first reported."
+          }
+        },
+        "required": [
+          "kind",
+          "status",
+          "message",
+          "reports",
+          "resolution",
+          "id",
+          "channel_id",
+          "message_id",
+          "person",
+          "bio",
+          "now",
+          "act",
+          "created_at"
+        ]
+      },
+      "ReportTargetPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportTargetResponseDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "description": "How many handled things the viewer sees; null for the open list."
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "total"
+        ]
+      },
+      "ReportResolvedResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "dismissed",
+              "actioned"
+            ],
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportActionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "actions"
+        ]
+      },
+      "ReportActionRequestDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "ignore",
+              "delete_message",
+              "timeout",
+              "kick",
+              "ban"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "type": "number",
+            "description": "A timeout's length, one of servers' six (REQ-ROLE-04).",
+            "enum": [
+              60,
+              300,
+              600,
+              3600,
+              86400,
+              604800
+            ]
+          },
+          "delete_message_days": {
+            "type": "number",
+            "description": "A ban: delete the person's messages of the last 0, 1 or 7 days (D-181).",
+            "enum": [
+              0,
+              1,
+              7
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ResolveReportTargetRequestDto": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "minItems": 1,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportActionRequestDto"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "actions"
         ]
       }
     }

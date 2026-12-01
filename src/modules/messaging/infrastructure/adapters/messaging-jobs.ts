@@ -16,4 +16,6 @@ export interface DeleteRecentJob {
     userId: string
     from: string
     to: string
+    /** Who banned (D-264); absent on a job queued before it was added. */
+    bannedById?: string
 }

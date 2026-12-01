@@ -5,7 +5,7 @@
 // people at once (D-183). Items are kept 90 days, read or not (SRS 7.3).
 // Ids are UUIDv7: the inbox is newest first and pages by id.
 
-/// What an item is about. Later milestones add values (reports in M7). A
+/// What an item is about; the two report items came with M7 (D-264). A
 /// check in the migration says which of the links below each one has.
 enum NotificationType {
   /// Mentioned in a message, also through @everyone, @here or a role
@@ -33,6 +33,13 @@ enum NotificationType {
   /// busy. Names the call's call_ended message, so reading the conversation
   /// up to it marks it read, as for a mention (D-242).
   missed_call
+  /// The reports I see in a server went from none to some (D-113): one item
+  /// a wave, for whoever receives reports there. data: { serverName }.
+  reports_pending
+  /// Something I reported was handled, ignored included (D-112). Names the
+  /// channel of a reported message, none for a profile; data: { serverName,
+  /// target, personName } (D-264). Never says what was done or by whom.
+  report_reviewed
 }
 
 /// An item of a person's inbox.

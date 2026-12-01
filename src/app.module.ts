@@ -76,6 +76,7 @@ import {
     MemberActivityModule,
     SocialModule
 } from '@/modules/social/social.module'
+import { ReportsModule } from '@/modules/reports/reports.module'
 import { AccessTokenGuard, throttleByUser, TOKEN_SERVICE, type TokenServicePort } from '@/modules/auth'
 
 // Guards
@@ -220,6 +221,7 @@ import { RolesGuard } from '@/shared/presentation'
         DmAccessModule,
         ActiveCallsModule,
         MemberActivityModule,
+        ReportsModule,
 
         // Every module's periodic jobs, on one schedule list
         MaintenanceModule

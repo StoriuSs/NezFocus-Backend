@@ -11,6 +11,7 @@ import {
     NotificationRecord,
     NotificationRepositoryPort,
     RemovedNotification,
+    ReportItemDraft,
     ServerItemDraft,
     TaskItemDraft,
     TaskPlace,
@@ -88,7 +89,11 @@ export function notificationWorld() {
                     row.type === 'moderation' ||
                     row.type === 'friend_request' ||
                     row.type === 'friend_accepted' ||
-                    row.type === 'missed_call')
+                    row.type === 'missed_call' ||
+                    ((row.type === 'reports_pending' || row.type === 'report_reviewed') &&
+                        row.channelId === null &&
+                        row.serverId !== null &&
+                        serverIds.includes(row.serverId)))
         )
 
     const repository: NotificationRepositoryPort = {
@@ -125,6 +130,7 @@ export function notificationWorld() {
                         roleId: item.roleId,
                         note: null,
                         call: null,
+                        report: null,
                         readAt: readerIds.has(item.userId) ? at : null,
                         createdAt: at
                     }
@@ -156,6 +162,7 @@ export function notificationWorld() {
                     server: null,
                     note: null,
                     call: null,
+                    report: null,
                     readAt: null,
                     createdAt: at
                 })
@@ -182,6 +189,7 @@ export function notificationWorld() {
                     server: facts,
                     note: null,
                     call: null,
+                    report: null,
                     readAt: read ? at : null,
                     createdAt: at
                 }
@@ -286,12 +294,41 @@ export function notificationWorld() {
                     server: null,
                     note,
                     call: null,
+                    report: null,
                     readAt: null,
                     createdAt: at
                 }
                 rows.push(row)
                 return row
             }
+        ),
+        addReportItems: jest.fn(async (draft: ReportItemDraft, userIds: string[], at: Date) =>
+            [...new Set(userIds)]
+                .filter((userId) => !deletedAccounts.has(userId))
+                .map((userId) => {
+                    const row: Row = {
+                        id: nextId(),
+                        userId,
+                        type: draft.type,
+                        serverId: draft.serverId,
+                        channelId: draft.channelId,
+                        messageId: null,
+                        taskId: null,
+                        actorId: null,
+                        actor: null,
+                        reason: null,
+                        roleId: null,
+                        task: null,
+                        server: { name: draft.serverName, action: null, timeoutUntil: null, reason: null },
+                        note: null,
+                        call: null,
+                        report: draft.report,
+                        readAt: null,
+                        createdAt: at
+                    }
+                    rows.push(row)
+                    return row
+                })
         ),
         addMissedCallItem: jest.fn(
             async (userId: string, actorId: string, channelId: string, messageId: string, video: boolean, at: Date) => {
@@ -312,6 +349,7 @@ export function notificationWorld() {
                     server: null,
                     note: null,
                     call: { video },
+                    report: null,
                     readAt: null,
                     createdAt: at
                 }
@@ -393,6 +431,7 @@ export function notificationWorld() {
             server: null,
             note: null,
             call: null,
+            report: null,
             actorId: 'an',
             actor: person('an'),
             reason: 'user',

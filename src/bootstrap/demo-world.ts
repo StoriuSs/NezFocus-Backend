@@ -178,6 +178,8 @@ async function deleteOldWorld(prisma: Db): Promise<void> {
     await prisma.task.deleteMany({ where: { creatorId: { in: ids } } })
     await prisma.attachment.deleteMany({ where: { uploaderId: { in: ids } } })
     await prisma.message.deleteMany({ where: { authorId: { in: ids } } })
+    await prisma.reportTarget.deleteMany({ where: { userId: { in: ids } } })
+    await prisma.report.deleteMany({ where: { reporterId: { in: ids } } })
     await prisma.server.deleteMany({ where: { id: { in: serverIds } } })
     await prisma.user.deleteMany({ where: { id: { in: ids } } })
 }

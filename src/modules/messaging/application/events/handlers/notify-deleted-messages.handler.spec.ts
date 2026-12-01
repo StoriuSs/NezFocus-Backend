@@ -19,7 +19,7 @@ describe('NotifyDeletedMessagesHandler (REQ-NOTIF-03)', () => {
     it('takes off the items of a message deleted by hand, and of those a ban deletes', async () => {
         const to = notifier()
         const handler = new NotifyDeletedMessagesHandler(to)
-        await handler.handle(new MessageDeletedEvent('m1', 'hoi-dap'))
+        await handler.handle(new MessageDeletedEvent('m1', 'hoi-dap', 'binh', 'binh'))
         await handler.handle(new MessagesBulkDeletedEvent('hoi-dap', ['m2', 'm3']))
         expect(to.messagesDeleted.mock.calls).toEqual([
             ['hoi-dap', ['m1']],
@@ -32,7 +32,7 @@ describe('NotifyDeletedMessagesHandler (REQ-NOTIF-03)', () => {
         const to = notifier()
         to.messagesDeleted.mockRejectedValue(new Error('down'))
         await expect(
-            new NotifyDeletedMessagesHandler(to).handle(new MessageDeletedEvent('m1', 'hoi-dap'))
+            new NotifyDeletedMessagesHandler(to).handle(new MessageDeletedEvent('m1', 'hoi-dap', 'binh', 'binh'))
         ).resolves.toBeUndefined()
         expect(logged).toHaveBeenCalled()
         logged.mockRestore()

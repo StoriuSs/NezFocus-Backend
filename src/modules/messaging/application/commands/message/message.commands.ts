@@ -41,6 +41,8 @@ export class DeleteRecentMessagesCommand {
         readonly serverId: string,
         readonly userId: string,
         readonly from: Date,
-        readonly to: Date
+        readonly to: Date,
+        /** Who banned; null for a job queued before it was kept (D-264). */
+        readonly bannedById: string | null = null
     ) {}
 }

@@ -43,6 +43,10 @@ model Server {
   // declared here only because Prisma needs both sides of a relation.
   notifications Notification[]
 
+  // Owned by the reports module (prisma/models/reports.prisma); declared here
+  // only because Prisma needs both sides of a relation.
+  reportTargets ReportTarget[]
+
   @@index([ownerId])
   @@index([deletedAt])
 }

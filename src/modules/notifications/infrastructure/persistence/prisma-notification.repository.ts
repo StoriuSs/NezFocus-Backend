@@ -11,6 +11,7 @@ import {
     NotificationRecord,
     NotificationRepositoryPort,
     RemovedNotification,
+    ReportItemDraft,
     ServerItemDraft,
     TaskItemDraft,
     TaskPlace,
@@ -22,6 +23,7 @@ import {
     friendDataOf,
     MessageItemData,
     NOTIFICATION,
+    reportDataOf,
     serverDataOf,
     taskDataOf,
     toNotificationRecord
@@ -40,7 +42,8 @@ const MESSAGE_TYPES = Prisma.sql`'mention'::"NotificationType", 'reply'::"Notifi
 
 /**
  * A person's items they may see now (REQ-NOTIF-03): of a channel they view,
- * a server handed to them that they are still in, any moderation item, the
+ * a server handed to them that they are still in, a report item of a server
+ * they are still in (one of a message: its channel they view), any moderation item, the
  * friend items and missed calls (no server, D-242: a missed call is always
  * of a DM of theirs); none from someone they blocked (an item
  * with no actor stays: `actorId NOT IN` alone would drop it), but for a
@@ -54,6 +57,7 @@ const inScope = (
     OR: [
         { channelId: { in: channelIds } },
         { type: 'owner_transferred', serverId: { in: serverIds } },
+        { type: { in: ['reports_pending', 'report_reviewed'] }, channelId: null, serverId: { in: serverIds } },
         { type: { in: ['moderation', 'friend_request', 'friend_accepted', 'missed_call'] } }
     ],
     ...(hiddenActorIds.length > 0 && {
@@ -239,6 +243,31 @@ export class PrismaNotificationRepository implements NotificationRepositoryPort 
             if (prismaCode(error) === 'P2003') return null
             throw error
         }
+    }
+
+    async addReportItems(draft: ReportItemDraft, userIds: string[], at: Date): Promise<NotificationRecord[]> {
+        const records: NotificationRecord[] = []
+        // A handful of people: those who receive a server's reports, or who reported one thing.
+        for (const userId of new Set(userIds)) {
+            try {
+                const row = await this.prisma.notification.create({
+                    data: {
+                        userId,
+                        type: draft.type,
+                        serverId: draft.serverId,
+                        channelId: draft.channelId,
+                        data: reportDataOf(draft),
+                        createdAt: at
+                    },
+                    select: NOTIFICATION
+                })
+                records.push(toNotificationRecord(row))
+            } catch (error) {
+                // The person, the server or the channel gone for good meanwhile: no one to tell.
+                if (prismaCode(error) !== 'P2003') throw error
+            }
+        }
+        return records
     }
 
     async addMissedCallItem(

@@ -4,6 +4,7 @@ import { CleanUpAuthCommand } from '@/modules/auth'
 import { CleanUpAttachmentsCommand } from '@/modules/messaging'
 import { CleanUpNotificationsCommand } from '@/modules/notifications'
 import { SweepPresenceCommand } from '@/modules/realtime'
+import { CleanUpReportFilesCommand } from '@/modules/reports'
 import { CleanUpServersCommand } from '@/modules/servers'
 import { SweepCallTimersCommand } from '@/modules/social'
 import { SweepStudyTimersCommand } from '@/modules/study'
@@ -73,6 +74,13 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
         id: 'notifications-clean-up',
         everyMs: 24 * 60 * MINUTE_MS,
         command: (now) => new CleanUpNotificationsCommand(now)
+    },
+    {
+        // Deletes the copies of reported files whose report went with its
+        // server, removed for good (D-259, D-264).
+        id: 'reports-clean-up',
+        everyMs: 24 * 60 * MINUTE_MS,
+        command: (now) => new CleanUpReportFilesCommand(now)
     },
     {
         // Sets who is in which voice room right against LiveKit, whose

@@ -61,5 +61,15 @@ export {
 // The messages a ban deletes, which messaging deletes (D-181).
 export { type MessageWindow } from './domain/moderation'
 
+// Timing out, kicking and banning, which reports sends with a report handled (D-260, D-264).
+export {
+    BanMemberCommand,
+    KickMemberCommand,
+    TimeoutMemberCommand
+} from './application/commands/moderation/moderation.commands'
+// The lengths a timeout may have, the days of messages a ban may delete and a reason's length,
+// which reports checks before it claims a reported thing (D-264).
+export { DELETE_MESSAGE_DAYS, REASON_MAX_LENGTH, TIMEOUT_SECONDS } from './domain/moderation'
+
 // Run on a schedule by src/maintenance.
 export { CleanUpServersCommand } from './application/commands/server/server.commands'

@@ -105,6 +105,12 @@ model User {
   callsReceived     Call[]            @relation("CallCallee")
   callConnections   CallParticipant[] @relation("CallParticipantUser")
 
+  // Owned by the reports module (prisma/models/reports.prisma); declared here
+  // only because Prisma needs both sides of a relation.
+  reportTargets  ReportTarget[] @relation("ReportTargetUser")
+  reportsHandled ReportTarget[] @relation("ReportTargetResolver")
+  reportsMade    Report[]       @relation("ReportReporter")
+
   @@index([username])
   @@index([deletedAt])
   @@index([deletionRequestedAt])

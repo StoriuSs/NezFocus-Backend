@@ -79,6 +79,10 @@ export const ERROR_TYPES = {
     ALREADY_FRIENDS: 'ALREADY_FRIENDS',
     // Calling while making or in another call (a tab behind, D-245).
     CALL_IN_PROGRESS: 'CALL_IN_PROGRESS',
+    // Handling a report someone else handled first (REQ-SAFE-01).
+    REPORT_ALREADY_RESOLVED: 'REPORT_ALREADY_RESOLVED',
+    // A report no one in the server may see (D-113).
+    REPORT_NO_RECIPIENT: 'REPORT_NO_RECIPIENT',
 
     // Realtime errors (SRS 5.2)
     // A socket offered no ticket, a made-up one, or one spent or out of time:
@@ -189,6 +193,8 @@ export const ERROR_CODES = {
     FRIEND_REQUEST_PENDING: '409920',
     ALREADY_FRIENDS: '409921',
     CALL_IN_PROGRESS: '409922',
+    REPORT_ALREADY_RESOLVED: '409940',
+    REPORT_NO_RECIPIENT: '409941',
 
     // Upload error codes (400, 404, 413, 415, 422, 500)
     UPLOAD_INVALID_FILE: '400002',

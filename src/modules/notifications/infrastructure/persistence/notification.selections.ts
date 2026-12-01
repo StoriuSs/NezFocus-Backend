@@ -5,6 +5,8 @@ import {
     MentionReason,
     ModerationAction,
     NotificationRecord,
+    ReportItemDraft,
+    ReportItemFacts,
     ServerItemFacts,
     TaskItemFacts,
     TaskReminder,
@@ -107,10 +109,33 @@ export type CallItemData = { video: boolean }
 
 export const callDataOf = (video: boolean): CallItemData => ({ video })
 
+/**
+ * What a report item keeps in `data` (D-264): the server's name; a
+ * reviewed one, what was reported and whose, by the name shown then.
+ */
+// A type, not an interface: Prisma takes it as JSON only with an index signature.
+export type ReportItemData = {
+    serverName: string
+    target?: ReportItemFacts['target']
+    personName?: string | null
+}
+
+export const reportDataOf = ({ serverName, report }: ReportItemDraft): ReportItemData => ({
+    serverName,
+    ...(report && { target: report.target, personName: report.personName })
+})
+
+const reportFactsOf = (data: Prisma.JsonValue): ReportItemFacts => {
+    const kept = (data ?? {}) as Partial<ReportItemData>
+    return { target: kept.target ?? 'message', personName: kept.personName ?? null }
+}
+
+const SERVER_TYPES = new Set(['owner_transferred', 'moderation', 'reports_pending', 'report_reviewed'])
+
 export const toNotificationRecord = ({ data, actor, ...row }: NotificationRow): NotificationRecord => {
     const person = actor && shownPerson(actor)
     const isMessage = row.type === 'mention' || row.type === 'reply'
-    const isServer = row.type === 'owner_transferred' || row.type === 'moderation'
+    const isServer = SERVER_TYPES.has(row.type)
     return {
         ...row,
         ...(isMessage ? dataOf(data) : { reason: null, roleId: null }),
@@ -118,6 +143,7 @@ export const toNotificationRecord = ({ data, actor, ...row }: NotificationRow): 
         server: isServer ? serverFactsOf(data) : null,
         note: row.type === 'friend_request' ? (((data ?? {}) as FriendItemData).note ?? null) : null,
         call: row.type === 'missed_call' ? { video: ((data ?? {}) as Partial<CallItemData>).video === true } : null,
+        report: row.type === 'report_reviewed' ? reportFactsOf(data) : null,
         actor: person && {
             id: person.id,
             username: person.username,

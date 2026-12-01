@@ -10,13 +10,19 @@ describe('MessagingJobsConsumer (D-181)', () => {
         return { commandBus, consumer: new MessagingJobsConsumer(commandBus as unknown as CommandBus) }
     }
 
-    it("deletes a ban's messages through the command, its window back to dates", async () => {
+    it("deletes a ban's messages through the command, its window back to dates, with who banned", async () => {
         const { commandBus, consumer } = setUp()
 
         await consumer.process({
             name: MESSAGING_JOBS.DELETE_RECENT,
             id: '1',
-            data: { serverId: 'ot', userId: 'khanh', from: '2026-11-09T09:00:00.000Z', to: '2026-11-16T09:00:00.000Z' }
+            data: {
+                serverId: 'ot',
+                userId: 'khanh',
+                from: '2026-11-09T09:00:00.000Z',
+                to: '2026-11-16T09:00:00.000Z',
+                bannedById: 'binh'
+            }
         } as Job)
 
         expect(commandBus.execute).toHaveBeenCalledWith(
@@ -24,9 +30,22 @@ describe('MessagingJobsConsumer (D-181)', () => {
                 'ot',
                 'khanh',
                 new Date('2026-11-09T09:00:00Z'),
-                new Date('2026-11-16T09:00:00Z')
+                new Date('2026-11-16T09:00:00Z'),
+                'binh'
             )
         )
+    })
+
+    it('runs a job queued before who banned was kept, naming no one (D-264)', async () => {
+        const { commandBus, consumer } = setUp()
+
+        await consumer.process({
+            name: MESSAGING_JOBS.DELETE_RECENT,
+            id: '2',
+            data: { serverId: 'ot', userId: 'khanh', from: '2026-11-09T09:00:00.000Z', to: '2026-11-16T09:00:00.000Z' }
+        } as Job)
+
+        expect(commandBus.execute.mock.calls[0][0]).toMatchObject({ bannedById: null })
     })
 
     it('a failure fails the job, for the queue to try again', async () => {

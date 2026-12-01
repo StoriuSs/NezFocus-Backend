@@ -10,6 +10,7 @@ export {
     type MessageNotice,
     type MissedCallNotice,
     type ModerationNotice,
+    type ReportReviewedNotice,
     type NotifierPort,
     type ServerNotice,
     type TaskNotice

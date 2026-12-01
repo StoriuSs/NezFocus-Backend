@@ -5,6 +5,7 @@ import {
     MentionReason,
     MessageItemsPlan,
     NotificationType,
+    ReportItemFacts,
     ServerItemFacts,
     TaskItemFacts,
     TaskReminder
@@ -38,6 +39,8 @@ export interface NotificationRecord {
     note: string | null
     /** A missed call: whether it was video, as when the item was made (spec 06, D-255 3). */
     call: CallItemFacts | null
+    /** A report reviewed: what was reported, as when the item was made (D-264). */
+    report: ReportItemFacts | null
     readAt: Date | null
     createdAt: Date
 }
@@ -73,6 +76,20 @@ export interface ServerItemDraft {
     /** The old owner; none on moderation, which never says who (REQ-ROLE-04, a CHECK in the database). */
     actorId: string | null
     facts: ServerItemFacts
+}
+
+/**
+ * A report item to write for some people (D-112, D-113): of the server,
+ * with its name now; `report_reviewed` names the channel of a reported
+ * message, and what was reported.
+ */
+export interface ReportItemDraft {
+    type: 'reports_pending' | 'report_reviewed'
+    serverId: string
+    serverName: string
+    channelId: string | null
+    /** report_reviewed only. */
+    report: ReportItemFacts | null
 }
 
 /**
@@ -153,6 +170,12 @@ export interface NotificationRepositoryPort {
         note: string | null,
         at: Date
     ): Promise<NotificationRecord | null>
+
+    /**
+     * A report item for each of these people, unread (D-112, D-113). None for
+     * one gone for good meanwhile, nor when the server or channel is.
+     */
+    addReportItems(draft: ReportItemDraft, userIds: string[], at: Date): Promise<NotificationRecord[]>
 
     /**
      * Writes one `missed_call` item for the person, from `actorId`, naming

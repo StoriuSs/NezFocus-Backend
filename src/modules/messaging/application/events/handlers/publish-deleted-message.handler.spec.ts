@@ -7,7 +7,7 @@ describe('PublishDeletedMessageHandler (REQ-MSG-05, SRS 5.2)', () => {
         const publisher = { toChannel: jest.fn() }
 
         new PublishDeletedMessageHandler(publisher as unknown as EventPublisherPort).handle(
-            new MessageDeletedEvent('m1', 'hoi-dap')
+            new MessageDeletedEvent('m1', 'hoi-dap', 'binh', 'binh')
         )
 
         expect(publisher.toChannel).toHaveBeenCalledWith('hoi-dap', 'message.deleted', {

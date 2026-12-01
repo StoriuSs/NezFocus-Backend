@@ -4,6 +4,7 @@ import { TaskReminder, UnassignedBy } from '../../domain'
 import {
     AddFriendItemCommand,
     AddMissedCallItemCommand,
+    AddReportItemsCommand,
     AddServerItemCommand,
     AddTaskItemsCommand,
     ForgetTaskItemsCommand,
@@ -13,6 +14,7 @@ import {
     NotifierPort,
     ReadChannelItemsCommand,
     ReadRemovalItemsCommand,
+    ReportReviewedNotice,
     RemoveFriendRequestItemsCommand,
     RemoveMessageItemsCommand,
     ServerNotice,
@@ -144,5 +146,26 @@ export class CommandBusNotifier implements NotifierPort {
 
     async missedCall({ callerId, calleeId, channelId, messageId, video }: MissedCallNotice): Promise<void> {
         await this.commandBus.execute(new AddMissedCallItemCommand(calleeId, callerId, channelId, messageId, video))
+    }
+
+    async reportsPending({ serverId, serverName }: ServerNotice, userIds: string[]): Promise<void> {
+        await this.commandBus.execute(
+            new AddReportItemsCommand(
+                { type: 'reports_pending', serverId, serverName, channelId: null, report: null },
+                userIds
+            )
+        )
+    }
+
+    async reportReviewed(
+        { serverId, serverName, channelId, target, personName }: ReportReviewedNotice,
+        userIds: string[]
+    ): Promise<void> {
+        await this.commandBus.execute(
+            new AddReportItemsCommand(
+                { type: 'report_reviewed', serverId, serverName, channelId, report: { target, personName } },
+                userIds
+            )
+        )
     }
 }

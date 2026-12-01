@@ -5,6 +5,7 @@ import {
     NotificationPerson,
     NotificationRecord,
     NotificationType,
+    ReportItemFacts,
     ServerItemFacts,
     TaskItemFacts
 } from '../../domain'
@@ -33,12 +34,14 @@ export interface NotificationView {
     message: MessagePreview | null
     /** The task as it was when the item was made (D-98), for a task item. */
     task: TaskItemFacts | null
-    /** The server and what was done, as when the item was made, for an owner or moderation item (spec 06 Q9). */
+    /** The server and what was done, as when the item was made, for an owner, moderation or report item (spec 06 Q9). */
     server: ServerItemFacts | null
     /** A friend request's note, if any. */
     note: string | null
     /** A missed call: whether it was video (D-255 3). */
     call: CallItemFacts | null
+    /** A report reviewed: what was reported and whose (D-264). */
+    report: ReportItemFacts | null
     readAt: Date | null
     createdAt: Date
 }

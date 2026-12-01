@@ -38,6 +38,14 @@ export interface MissedCallNotice {
     video: boolean
 }
 
+/** Something reported was handled (D-112): where, and what and whose, by the name it showed then. */
+export interface ReportReviewedNotice extends ServerNotice {
+    /** The channel of a reported message; null for a profile. */
+    channelId: string | null
+    target: 'message' | 'profile'
+    personName: string | null
+}
+
 /** What was done to a member (REQ-ROLE-04): never by whom. */
 export interface ModerationNotice {
     action: ModerationAction
@@ -115,6 +123,18 @@ export interface NotifierPort {
      * naming the call's message in the DM; read when they read the DM past it.
      */
     missedCall(notice: MissedCallNotice): Promise<void>
+
+    /**
+     * The reports these people see in a server went from none to some
+     * (D-113): one `reports_pending` item each, unread.
+     */
+    reportsPending(notice: ServerNotice, userIds: string[]): Promise<void>
+
+    /**
+     * What these people reported was handled, ignored included (D-112): one
+     * `report_reviewed` item each, unread, saying neither what was done nor by whom.
+     */
+    reportReviewed(notice: ReportReviewedNotice, userIds: string[]): Promise<void>
 }
 
 export const NOTIFIER = Symbol('NotifierPort')
