@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing'
 import { INestApplication } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { Logger as PinoLogger } from 'nestjs-pino'
 import request from 'supertest'
@@ -30,7 +31,9 @@ describe('Servers write then read (e2e)', () => {
             providers: [
                 { provide: CommandBus, useValue: commandBus },
                 { provide: QueryBus, useValue: queryBus },
-                { provide: PinoLogger, useValue: logger }
+                { provide: PinoLogger, useValue: logger },
+                // The invite card's site (REQ-SRV-07): not read by these writes.
+                { provide: ConfigService, useValue: { get: () => undefined } }
             ]
         }).compile()
 
