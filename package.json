@@ -49,6 +49,7 @@
     "load:upload": "k6 run k6/upload.js",
     "load:accounts": "ts-node -r tsconfig-paths/register --transpile-only src/bootstrap/load-accounts.ts",
     "demo:world": "ts-node -r tsconfig-paths/register --transpile-only src/bootstrap/demo-world.ts",
+    "demo:seed": "pnpm demo:world && ts-node -r tsconfig-paths/register --transpile-only scripts/demo-seed.ts",
     "openapi:export": "nest build -c nest-cli.openapi.json && node dist-openapi/src/bootstrap/export-openapi.js",
     "openapi:check": "nest build -c nest-cli.openapi.json && node dist-openapi/src/bootstrap/export-openapi.js --check",
     "env:check": "ts-node --transpile-only src/bootstrap/check-env.ts",

@@ -181,6 +181,10 @@ async function deleteOldWorld(prisma: Db): Promise<void> {
     await prisma.reportTarget.deleteMany({ where: { userId: { in: ids } } })
     await prisma.report.deleteMany({ where: { reporterId: { in: ids } } })
     await prisma.server.deleteMany({ where: { id: { in: serverIds } } })
+    // Direct messages of pnpm demo:seed: the channel row has no server to go with.
+    await prisma.channel.deleteMany({
+        where: { dm: { OR: [{ userLowId: { in: ids } }, { userHighId: { in: ids } }] } }
+    })
     await prisma.user.deleteMany({ where: { id: { in: ids } } })
 }
 
