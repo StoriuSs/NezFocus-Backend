@@ -34,6 +34,7 @@ export * from './events/study-counted.event'
 // Event handlers
 export * from './events/handlers/check-server-rooms.handler'
 export * from './events/handlers/end-solo-on-sign-out.handler'
+export * from './events/handlers/forget-deleted-account.handler'
 export * from './events/handlers/follow-voice-rooms.handler'
 export * from './events/handlers/post-session-message.handler'
 export * from './events/handlers/publish-focus-session.handler'

@@ -252,6 +252,15 @@ export interface FocusSessionRepositoryPort {
      * checked stays open (one per room at most).
      */
     openRooms(): Promise<OpenRoom[]>
+
+    /**
+     * Deletes all a person has studied (REQ-AUTH-09, D-105), in one
+     * transaction: their days, their streak, their participations and their
+     * Solo sessions. For an account deleted for good, whose row stays, so
+     * the cascades on User never run. Room Sessions stay: they are the
+     * room's, and others studied in them.
+     */
+    forgetAccount(userId: string): Promise<void>
 }
 
 /** A Room Session not ended, as the sweep reads it. */

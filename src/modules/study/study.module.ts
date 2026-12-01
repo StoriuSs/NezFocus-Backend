@@ -12,6 +12,7 @@ import {
     CheckServerRoomsHandler,
     EndSoloOnSignOutHandler,
     FollowVoiceRoomsHandler,
+    ForgetDeletedAccountHandler,
     PostSessionMessageHandler,
     PublishFocusSessionHandler,
     PublishSessionLeftHandler,
@@ -97,6 +98,7 @@ import { FocusSessionsController, MyStudyController, StudyJobsConsumer } from '.
         FollowVoiceRoomsHandler,
         CheckServerRoomsHandler,
         EndSoloOnSignOutHandler,
+        ForgetDeletedAccountHandler,
         StudyJobsConsumer,
         {
             provide: STUDY_SETTINGS,

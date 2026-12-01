@@ -215,6 +215,57 @@ describe('Deleting an account, and coming back (integration)', () => {
         })
     })
 
+    it('after 14 days, takes the study time with it: days, streak and sessions (REQ-AUTH-09, D-105)', async () => {
+        const account = await completedAccount()
+        const other = await completedAccount()
+        /** What each has studied: a day, a streak, and a Solo with its participation. */
+        async function studied(userId: string) {
+            const at = new Date(Date.now() - DAY_MS)
+            await prisma.dailyStudy.create({
+                data: { userId, localDate: new Date('2026-11-20'), focusedSeconds: 1500, soloSeconds: 1500 }
+            })
+            await prisma.streak.create({
+                data: { userId, current: 3, longest: 5, lastQualifiedDate: new Date('2026-11-20') }
+            })
+            const solo = await prisma.focusSession.create({
+                data: {
+                    kind: 'solo',
+                    userId,
+                    focusMinutes: 25,
+                    shortBreakMinutes: 5,
+                    startedAt: new Date(at.getTime() - 25 * 60 * 1000),
+                    phaseStartedAt: at,
+                    status: 'ended',
+                    endedAt: at,
+                    endedReason: 'stopped'
+                }
+            })
+            await prisma.participation.create({
+                data: { sessionId: solo.id, userId, joinedAt: at, leftAt: at, countedUntil: at, seconds: 1500 }
+            })
+        }
+        const countsOf = async (userId: string) => [
+            await prisma.dailyStudy.count({ where: { userId } }),
+            await prisma.streak.count({ where: { userId } }),
+            await prisma.focusSession.count({ where: { userId } }),
+            await prisma.participation.count({ where: { userId } })
+        ]
+        await studied(account.id)
+        await studied(other.id)
+        await post('auth/account/delete', { password: PASSWORD }, account.accessToken)
+
+        // Kept while it waits: restoring finds the streak whole.
+        expect(await countsOf(account.id)).toEqual([1, 1, 1, 1])
+        await fourteenDaysLater(account.id)
+
+        // The study module hears AccountDeletedEvent after the sweep's answer.
+        for (let tries = 0; tries < 50 && (await countsOf(account.id)).some((count) => count > 0); tries++) {
+            await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+        expect(await countsOf(account.id)).toEqual([0, 0, 0, 0])
+        expect(await countsOf(other.id)).toEqual([1, 1, 1, 1])
+    })
+
     it('signs in with Google to the account waiting, and after 14 days to a new one', async () => {
         const email = `itest-deletion-${randomUUID()}@example.test`
         const identity: FakeIdentity = { sub: `sub-${randomUUID()}`, email, email_verified: true, name: 'Ada' }

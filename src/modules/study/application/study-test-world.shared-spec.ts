@@ -442,7 +442,9 @@ export function studyWorld() {
                     channelId: session.channelId!,
                     present: [...present(session.id)].sort()
                 }))
-        )
+        ),
+        // Only ForgetDeletedAccountHandler calls it, tested on its own and against Postgres.
+        forgetAccount: jest.fn(async () => undefined)
     }
 
     const channels: ChannelDirectoryPort = {

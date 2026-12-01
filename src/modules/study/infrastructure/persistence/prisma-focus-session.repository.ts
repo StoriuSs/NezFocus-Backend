@@ -430,6 +430,16 @@ export class PrismaFocusSessionRepository implements FocusSessionRepositoryPort 
         }))
     }
 
+    async forgetAccount(userId: string): Promise<void> {
+        // A Solo's stretches and participation go with it (onDelete: Cascade).
+        await this.prisma.$transaction([
+            this.prisma.participation.deleteMany({ where: { userId } }),
+            this.prisma.focusSession.deleteMany({ where: { kind: 'solo', userId } }),
+            this.prisma.dailyStudy.deleteMany({ where: { userId } }),
+            this.prisma.streak.deleteMany({ where: { userId } })
+        ])
+    }
+
     /** Runs `work`, a transaction taking a room's lock, within roomLocks: SERVICE_UNAVAILABLE past its wait. */
     private async inRoomLock<T>(work: () => Promise<T>): Promise<T> {
         try {
