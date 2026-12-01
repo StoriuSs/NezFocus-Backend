@@ -635,7 +635,9 @@ describe('Messages (integration)', () => {
 
             expect(await repository.remove(id, channelId, new Date())).toBe(true)
             expect(await repository.remove(id, channelId, new Date())).toBe(false)
-            expect(await repository.edit(id, 'Sửa sau khi xóa', NO_MENTIONS, new Date())).toBeNull()
+            expect(
+                await repository.edit(id, 'Sửa sau khi xóa', NO_MENTIONS, { seen: [], kept: [] }, new Date())
+            ).toBeNull()
         })
 
         it("lets MANAGE_MESSAGES delete someone else's message, no one else", async () => {

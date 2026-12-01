@@ -17,6 +17,7 @@ import {
     CannotDeleteMessageError,
     hasSomething,
     findMentions,
+    keptEmbeds,
     MESSAGE_REPOSITORY,
     MessageNotFoundError,
     MessageRecord,
@@ -24,8 +25,10 @@ import {
     NonceUsedElsewhereError,
     MessageRuleError,
     NotYourMessageError,
+    previewLinks,
     TimedOutError
 } from '../../../domain'
+import { MESSAGING_SETTINGS, MessagingSettings } from '../../messaging-settings'
 import { MessageCreatedEvent } from '../../events/message-created.event'
 import { MessageDeletedEvent } from '../../events/message-deleted.event'
 import { MessagesBulkDeletedEvent } from '../../events/messages-bulk-deleted.event'
@@ -35,12 +38,15 @@ import {
     AttachmentStoragePort,
     DM_ACCESS,
     DmAccessPort,
+    LINK_PREVIEW_QUEUE,
+    LinkPreviewQueuePort,
     SEND_LIMIT,
     SendLimitPort
 } from '../../ports'
 import { ChannelSources, openChannel, requireSending, timedOutUntil } from '../../services/channel-access'
 import { keptText, MentionWork, Reach, reachingViewers } from '../../services/mentions'
 import { openMessage } from '../../services/message-access'
+import { fetchPreviewsLater } from '../../services/link-previews'
 import { requireSendableFiles } from '../../services/message-files'
 import { MessageView, messageViews } from '../../services/message-views'
 import { countSending } from '../../services/sending-limits'
@@ -97,7 +103,9 @@ export class SendMessageHandler implements ICommandHandler<SendMessageCommand> {
         @Inject(PRESENCE) private readonly presence: PresencePort,
         @Inject(MEMBERSHIP) private readonly membership: MembershipPort,
         private readonly events: EventBus,
-        @Inject(DM_ACCESS) private readonly dms: DmAccessPort
+        @Inject(DM_ACCESS) private readonly dms: DmAccessPort,
+        @Inject(LINK_PREVIEW_QUEUE) private readonly previews: LinkPreviewQueuePort,
+        @Inject(MESSAGING_SETTINGS) private readonly settings: MessagingSettings
     ) {}
 
     /** Where opening a channel reads (services/channel-access.ts). */
@@ -165,6 +173,8 @@ export class SendMessageHandler implements ICommandHandler<SendMessageCommand> {
         const [view] = await views([message])
         // Not awaited by the bus: a socket that misses it catches up over REST.
         if (created) this.events.publish(new MessageCreatedEvent(view, nonce))
+        // Its link previews come after it, over message.updated (D-116).
+        if (created) await fetchPreviewsLater(this.previews, this.settings.siteOrigin, message, now)
         return view
     }
 }
@@ -190,7 +200,9 @@ export class EditMessageHandler implements ICommandHandler<EditMessageCommand> {
         @Inject(PRESENCE) private readonly presence: PresencePort,
         @Inject(MEMBERSHIP) private readonly membership: MembershipPort,
         private readonly events: EventBus,
-        @Inject(DM_ACCESS) private readonly dms: DmAccessPort
+        @Inject(DM_ACCESS) private readonly dms: DmAccessPort,
+        @Inject(LINK_PREVIEW_QUEUE) private readonly previews: LinkPreviewQueuePort,
+        @Inject(MESSAGING_SETTINGS) private readonly settings: MessagingSettings
     ) {}
 
     /** Where opening a channel reads (services/channel-access.ts). */
@@ -230,10 +242,27 @@ export class EditMessageHandler implements ICommandHandler<EditMessageCommand> {
         // An @here that already reached people keeps them; one added now reaches who is here now (D-176).
         const heldHere = findMentions(message.content).here ? message.mentionHereUserIds : undefined
         const mentions = await reachingViewers(this.reach, work, kept.mentions, heldHere)
-        const edited = await this.messages.edit(messageId, kept.content, mentions, now)
-        if (!edited) throw new MessageNotFoundError(messageId)
+        // The cards of the links still there stay, those of the links gone go now (L7); new links get theirs later.
+        // Written only over the cards read: one taken away meanwhile is read again, never brought back.
+        const links = previewLinks(kept.content, this.settings.siteOrigin)
+        let seen = message.embeds
+        let edited: MessageRecord | null = null
+        for (let attempt = 0; !edited; attempt++) {
+            edited = await this.messages.edit(
+                messageId,
+                kept.content,
+                mentions,
+                { seen, kept: keptEmbeds(seen, links) },
+                now
+            )
+            if (edited) break
+            const fresh = await this.messages.find(messageId)
+            if (!fresh || fresh.deleted || attempt === 2) throw new MessageNotFoundError(messageId)
+            seen = fresh.embeds
+        }
         const [view] = await views([edited])
         this.events.publish(new MessageUpdatedEvent(view))
+        await fetchPreviewsLater(this.previews, this.settings.siteOrigin, edited, now)
         return view
     }
 

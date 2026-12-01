@@ -47,6 +47,7 @@ const record = (id: string, by: string): MessageRecord => ({
     mentionRoleIds: [],
     mentionUsers: [],
     attachments: [],
+    embeds: [],
     editedAt: null,
     pinned: true,
     systemUser: null,

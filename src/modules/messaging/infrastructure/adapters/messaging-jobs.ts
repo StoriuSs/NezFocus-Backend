@@ -11,6 +11,9 @@ export const MESSAGING_JOBS = {
     DELETE_RECENT: 'delete-recent'
 } as const
 
+/** The job of the `link-previews` queue: the link previews a message's text still lacks (D-116). */
+export const LINK_PREVIEWS_JOB = 'link-previews'
+
 export interface DeleteRecentJob {
     serverId: string
     userId: string
@@ -18,4 +21,8 @@ export interface DeleteRecentJob {
     to: string
     /** Who banned (D-264); absent on a job queued before it was added. */
     bannedById?: string
+}
+
+export interface LinkPreviewsJob {
+    messageId: string
 }

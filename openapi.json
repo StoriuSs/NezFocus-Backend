@@ -3946,6 +3946,65 @@
         ]
       }
     },
+    "/api/v1/messages/{messageId}/embeds/{index}": {
+      "delete": {
+        "operationId": "MessageController_removeEmbed_v1",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minimum": 0,
+              "maximum": 2,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "meta",
+                    "data"
+                  ],
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMetaDto"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take a link preview away for everyone (D-116, L6): one's own message\nunless timed out, anyone's in a server with MANAGE_MESSAGES whatever the\nhierarchy; in a DM only one's own. The card keeps its place (the others\nkeep their `index`) and never comes back; told to the channel as\n`message.updated`. One taken away already: done, nothing told.",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
     "/api/v1/messages/{messageId}/reactions/{emoji}": {
       "put": {
         "operationId": "MessageController_react_v1",
@@ -9792,6 +9851,90 @@
           "download_url"
         ]
       },
+      "EmbedImageResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Reads the picture (WebP) for an hour, like a file's link; a message read again gives a new one."
+          },
+          "width": {
+            "type": "number",
+            "description": "Its size as stored (at most 800), to keep its place before it loads (C-52)."
+          },
+          "height": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "url",
+          "width",
+          "height"
+        ]
+      },
+      "EmbedResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`large`: a wide picture under the words; `small`: a square one beside them; `text`: none.",
+            "enum": [
+              "small",
+              "large",
+              "text"
+            ],
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only on a `large` card: an article's author, a video's channel."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Plain words, at most 300 characters."
+          },
+          "image": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmbedImageResponseDto"
+              }
+            ]
+          },
+          "index": {
+            "type": "number",
+            "description": "Its place among the message's cards, those taken away counted: what `DELETE /messages/{id}/embeds/{index}` names."
+          },
+          "url": {
+            "type": "string",
+            "description": "The link it previews, as written in the text."
+          },
+          "site_name": {
+            "type": "string",
+            "description": "`og:site_name`, else the host without `www.`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "video": {
+            "type": "boolean",
+            "description": "A video's page: its picture shows ▶ and opens the page in a new tab (L5)."
+          }
+        },
+        "required": [
+          "kind",
+          "author",
+          "description",
+          "image",
+          "index",
+          "url",
+          "site_name",
+          "title",
+          "video"
+        ]
+      },
       "ReactionSummaryResponseDto": {
         "type": "object",
         "properties": {
@@ -9905,6 +10048,13 @@
               "$ref": "#/components/schemas/AttachmentResponseDto"
             }
           },
+          "embeds": {
+            "description": "Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmbedResponseDto"
+            }
+          },
           "reactions": {
             "type": "array",
             "items": {
@@ -9947,6 +10097,7 @@
           "reply_to",
           "edited_at",
           "attachments",
+          "embeds",
           "reactions",
           "id",
           "channel_id",
@@ -10073,6 +10224,13 @@
               "$ref": "#/components/schemas/AttachmentResponseDto"
             }
           },
+          "embeds": {
+            "description": "Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmbedResponseDto"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -10109,6 +10267,7 @@
           "reply_to",
           "edited_at",
           "attachments",
+          "embeds",
           "id",
           "channel_id",
           "content",
@@ -10298,6 +10457,13 @@
               "$ref": "#/components/schemas/AttachmentResponseDto"
             }
           },
+          "embeds": {
+            "description": "Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmbedResponseDto"
+            }
+          },
           "reactions": {
             "type": "array",
             "items": {
@@ -10344,6 +10510,7 @@
           "reply_to",
           "edited_at",
           "attachments",
+          "embeds",
           "reactions",
           "id",
           "channel_id",

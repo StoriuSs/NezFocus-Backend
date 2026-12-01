@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger'
 import { Expose, Transform, Type } from 'class-transformer'
 import { IsBoolean, IsDate, IsIn, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator'
 import { AttachmentResponseDto } from './attachment.response.dto'
+import { EmbedResponseDto } from './embed.response.dto'
 import { MentionedRoleResponseDto } from './mentioned-role.response.dto'
 import { MentionedUserResponseDto } from './mentioned-user.response.dto'
 import { MessageAuthorResponseDto } from './message-author.response.dto'
@@ -130,6 +131,13 @@ export class MessageResponseDto {
     @ValidateNested({ each: true })
     @Type(() => AttachmentResponseDto)
     attachments: AttachmentResponseDto[]
+
+    /** Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116). */
+    @Expose()
+    @ApiProperty({ type: [EmbedResponseDto] })
+    @ValidateNested({ each: true })
+    @Type(() => EmbedResponseDto)
+    embeds: EmbedResponseDto[]
 
     @Expose()
     @IsDate()

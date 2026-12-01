@@ -104,6 +104,7 @@ export const MESSAGES = {
         MESSAGES_LISTED: 'Messages fetched',
         MESSAGE_EDITED: 'Message edited',
         MESSAGE_DELETED: 'Message deleted',
+        EMBED_REMOVED: 'Link preview removed',
         REACTION_ADDED: 'Reaction added',
         REACTION_REMOVED: 'Reaction removed',
         REACTORS_LISTED: 'Reactions fetched',

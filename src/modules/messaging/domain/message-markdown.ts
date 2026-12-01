@@ -42,6 +42,22 @@ export function proseText(content: string): string[] {
     return parseMessage(content).flatMap((block) => (block.type === 'codeBlock' ? [] : words(block.children)))
 }
 
+/**
+ * The addresses the client draws as links, in order, repeats included: never
+ * one in code (REQ-MSG-11: a link in code gets no preview).
+ */
+export function linksIn(content: string): string[] {
+    const links = (parts: Inline[]): string[] =>
+        parts.flatMap((part) =>
+            part.type === 'link'
+                ? [part.href]
+                : part.type === 'text' || part.type === 'code'
+                  ? []
+                  : links(part.children)
+        )
+    return parseMessage(content).flatMap((block) => (block.type === 'codeBlock' ? [] : links(block.children)))
+}
+
 /** The message as blocks: paragraphs and quotes of inline parts, and code blocks. */
 function parseMessage(content: string): Block[] {
     const blocks: Block[] = []

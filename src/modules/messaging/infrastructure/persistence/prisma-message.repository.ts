@@ -12,6 +12,7 @@ import {
     MessageRecord,
     MessageRepositoryPort,
     NewMessage,
+    StoredEmbed,
     StoredMessage,
     StudySessionNotice,
     TASK_DUE_EARLIEST_MS,
@@ -20,6 +21,9 @@ import {
 import { MESSAGE, STORED, toRecordOf, toRecords, toStored, Tx } from './message.selections'
 
 const prismaCode = (error: unknown) => (error as { code?: string })?.code
+
+/** Link previews as the JSON column takes them (embed.rules.ts says their shape). */
+const toJson = (embeds: StoredEmbed[]) => embeds as unknown as Prisma.InputJsonArray
 
 /** What history pages show: a deleted message keeps its row (for answers to it), not its place in the list. */
 const LIVE = { deletedAt: null } as const
@@ -38,7 +42,8 @@ const emptied = (at: Date) => ({
     content: '',
     mentionEveryone: false,
     mentionHereUserIds: [],
-    mentionRoleIds: []
+    mentionRoleIds: [],
+    embeds: []
 })
 
 /**
@@ -130,13 +135,21 @@ export class PrismaMessageRepository implements MessageRepositoryPort {
         return row?.id ?? null
     }
 
-    async edit(id: string, content: string, mentions: MessageMentions, at: Date): Promise<MessageRecord | null> {
+    async edit(
+        id: string,
+        content: string,
+        mentions: MessageMentions,
+        embeds: { seen: StoredEmbed[]; kept: StoredEmbed[] },
+        at: Date
+    ): Promise<MessageRecord | null> {
         try {
             return await this.prisma.$transaction(async (tx) => {
                 const row = await tx.message.update({
-                    where: { id, ...LIVE },
+                    // Compared in the same statement: a card taken away meanwhile stays away.
+                    where: { id, ...LIVE, embeds: { equals: toJson(embeds.seen) } },
                     data: {
                         content,
+                        embeds: toJson(embeds.kept),
                         editedAt: at,
                         mentionEveryone: mentions.everyone,
                         mentionHereUserIds: mentions.hereUserIds,
@@ -152,10 +165,27 @@ export class PrismaMessageRepository implements MessageRepositoryPort {
                 return toRecordOf(tx, row)
             })
         } catch (error) {
-            // Deleted (or gone with its channel) since the handler read it.
+            // Deleted (or gone with its channel), or its cards changed, since the handler read it.
             if (prismaCode(error) === 'P2025') return null
             throw error
         }
+    }
+
+    async replaceEmbeds(
+        id: string,
+        seen: { content: string; embeds: StoredEmbed[] },
+        embeds: StoredEmbed[]
+    ): Promise<MessageRecord | null> {
+        return this.prisma.$transaction(async (tx) => {
+            // Compared in the same statement: a change meanwhile makes it write nothing.
+            const { count } = await tx.message.updateMany({
+                where: { id, ...LIVE, content: seen.content, embeds: { equals: toJson(seen.embeds) } },
+                data: { embeds: toJson(embeds) }
+            })
+            if (count === 0) return null
+            const row = await tx.message.findUniqueOrThrow({ where: { id }, select: MESSAGE })
+            return toRecordOf(tx, row)
+        })
     }
 
     async remove(id: string, channelId: string, at: Date): Promise<boolean> {

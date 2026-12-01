@@ -42,6 +42,8 @@ export class NotifyMessageMentionsHandler implements IEventHandler<MessageCreate
     async handle(event: MessageCreatedEvent | MessageUpdatedEvent): Promise<void> {
         const { message } = event
         if (!message.author) return
+        // Only its cards changed: whom it is about did not.
+        if (event instanceof MessageUpdatedEvent && event.change === 'embeds') return
         try {
             // No server: a DM, which puts nothing in an inbox (D-238), or a channel gone since.
             const serverId = await this.channels.serverIdOf(message.channelId)

@@ -12,10 +12,12 @@ import {
     ListReactorsQuery,
     MessageView,
     ReactorsView,
+    RemoveEmbedCommand,
     RemoveReactionCommand
 } from '../../application'
 import {
     EditMessageRequestDto,
+    EmbedParamsDto,
     MessageIdParamsDto,
     MessageResponseDto,
     ReactionParamsDto,
@@ -24,7 +26,7 @@ import {
 
 /**
  * One message, by its id (SRS 5.1, REQ-MSG-05): editing and deleting it,
- * and its reactions. A message one may not see, or a deleted one, is
+ * its reactions, and taking a link preview away (REQ-MSG-11). A message one may not see, or a deleted one, is
  * NOT_FOUND (NFR-SEC-05).
  */
 @ApiTags('messaging')
@@ -68,6 +70,24 @@ export class MessageController {
     ): Promise<ServiceResponse<null>> {
         await this.commandBus.execute(new DeleteMessageCommand(user.id, messageId))
         return createResponse(MESSAGES.MESSAGING.MESSAGE_DELETED, null)
+    }
+
+    /**
+     * Take a link preview away for everyone (D-116, L6): one's own message
+     * unless timed out, anyone's in a server with MANAGE_MESSAGES whatever the
+     * hierarchy; in a DM only one's own. The card keeps its place (the others
+     * keep their `index`) and never comes back; told to the channel as
+     * `message.updated`. One taken away already: done, nothing told.
+     */
+    @Delete('embeds/:index')
+    @HttpCode(HttpStatus.OK)
+    @ApiEnvelopeResponse(null)
+    async removeEmbed(
+        @CurrentUser() user: AuthenticatedUser,
+        @Param() { messageId, index }: EmbedParamsDto
+    ): Promise<ServiceResponse<null>> {
+        await this.commandBus.execute(new RemoveEmbedCommand(user.id, messageId, index))
+        return createResponse(MESSAGES.MESSAGING.EMBED_REMOVED, null)
     }
 
     /**

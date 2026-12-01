@@ -78,6 +78,7 @@ const message = (id: string, channelId: string, deleted = false): StoredMessage 
     mentionRoleIds: [],
     mentionUsers: [],
     attachments: [],
+    embeds: [],
     editedAt: null,
     pinned: false,
     createdAt: new Date('2026-11-14T20:30:00Z'),

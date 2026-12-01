@@ -12,6 +12,7 @@
  * from './messaging.module'.
  */
 export { CleanUpAttachmentsCommand } from './application/commands/attachment/attachment.commands'
+export { CleanUpLinkImagesCommand } from './application/commands/embed/embed.commands'
 export { DeleteMessageCommand } from './application/commands/message/message.commands'
 export { MessageDeletedEvent } from './application/events/message-deleted.event'
 export { MessagesBulkDeletedEvent } from './application/events/messages-bulk-deleted.event'

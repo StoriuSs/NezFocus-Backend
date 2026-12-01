@@ -2,7 +2,7 @@ import { Prisma } from '@/generated/prisma/client'
 import { PrismaService } from '@/shared/infrastructure/persistence/database/prisma.service'
 import { shownPerson } from '@/shared/domain'
 import { SHOWN_PERSON } from '@/shared/infrastructure/persistence/shown-person'
-import { findMentions, MessageAuthor, MessageFile, MessageRecord, StoredMessage } from '../../domain'
+import { findMentions, MessageAuthor, MessageFile, MessageRecord, StoredEmbed, StoredMessage } from '../../domain'
 
 /** The client a Prisma transaction callback is given, for the helpers that run inside one. */
 export type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0]
@@ -42,6 +42,7 @@ export const MESSAGE = {
     mentionEveryone: true,
     mentionHereUserIds: true,
     mentionRoleIds: true,
+    embeds: true,
     editedAt: true,
     createdAt: true,
     author: AUTHOR,
@@ -103,7 +104,7 @@ const toFile = ({ contentType, ...file }: MessageRow['attachments'][number]): Me
 })
 
 const toRecord = (
-    { author, systemData, replyTo, pin, attachments, ...row }: MessageRow,
+    { author, systemData, replyTo, pin, attachments, embeds, ...row }: MessageRow,
     named: Named,
     people: Map<string, AuthorRow>
 ): MessageRecord => {
@@ -119,6 +120,8 @@ const toRecord = (
         ...row,
         author: author && toAuthor(author),
         systemData: (systemData as Record<string, unknown> | null) ?? null,
+        // Written only by this module, as embed.rules.ts says (schema).
+        embeds: Array.isArray(embeds) ? (embeds as unknown as StoredEmbed[]) : [],
         // A deleted message is quoted by its id alone (REQ-MSG-05).
         replyTo:
             replyTo &&

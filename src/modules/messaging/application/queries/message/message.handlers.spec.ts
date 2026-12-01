@@ -47,6 +47,7 @@ const message = (id: string, authorId: string | null, avatarKey: string | null =
     mentionRoleIds: [],
     mentionUsers: [],
     attachments: [],
+    embeds: [],
     editedAt: null,
     pinned: false,
     systemUser: null,

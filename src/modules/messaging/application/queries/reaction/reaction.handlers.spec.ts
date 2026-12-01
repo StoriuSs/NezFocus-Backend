@@ -48,6 +48,7 @@ const stored = (id: string, channelId: string): StoredMessage => ({
     mentionRoleIds: [],
     mentionUsers: [],
     attachments: [],
+    embeds: [],
     editedAt: null,
     pinned: false,
     systemUser: null,

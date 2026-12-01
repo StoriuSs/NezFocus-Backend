@@ -1,6 +1,15 @@
 import { RoleDirectoryPort } from '@/modules/servers'
 import { UserDirectoryPort } from '@/modules/users'
-import { MessageAuthor, MessageRecord, ReactionSummary, RepliedMessage } from '../../domain'
+import {
+    Embed,
+    isShown,
+    MessageAuthor,
+    MessageRecord,
+    ReactionSummary,
+    READ_LINK_TTL_SECONDS,
+    RepliedMessage,
+    StoredEmbed
+} from '../../domain'
 import { AttachmentStoragePort } from '../ports'
 import { attachmentView, AttachmentView } from './attachment-views'
 
@@ -28,10 +37,20 @@ export interface RepliedMessageView extends Omit<RepliedMessage, 'author' | 'men
     mentionRoles: MentionedRoleView[]
 }
 
+/**
+ * A link preview as the chat draws it (C-52, D-266): `index` is its place
+ * among the message's cards (what taking it away names), its picture a link
+ * that ends after an hour, like a file's.
+ */
+export interface EmbedView extends Omit<Embed, 'image'> {
+    index: number
+    image: { url: string; width: number; height: number } | null
+}
+
 /** A message as the API and the socket give it. */
 export interface MessageView extends Omit<
     MessageRecord,
-    'author' | 'replyTo' | 'systemUser' | 'systemUsers' | 'mentionUsers' | 'mentionRoleIds' | 'attachments'
+    'author' | 'replyTo' | 'systemUser' | 'systemUsers' | 'mentionUsers' | 'mentionRoleIds' | 'attachments' | 'embeds'
 > {
     author: MessageAuthorView | null
     replyTo: RepliedMessageView | null
@@ -42,6 +61,8 @@ export interface MessageView extends Omit<
     mentionRoles: MentionedRoleView[]
     /** Its files with links to them, in the order sent (REQ-MSG-04). */
     attachments: AttachmentView[]
+    /** Its link previews still shown, in the order of their links (REQ-MSG-11); those taken away left out. */
+    embeds: EmbedView[]
 }
 
 /** Where messageViews finds people's pictures, roles' names and files' links. */
@@ -96,7 +117,7 @@ export async function messageViews(
     const roleIds = [
         ...new Set(records.flatMap((record) => [...record.mentionRoleIds, ...(record.replyTo?.mentionRoleIds ?? [])]))
     ]
-    const [urls, named, links] = await Promise.all([
+    const [urls, named, links, cards] = await Promise.all([
         Promise.all(keys.map(async (key) => [key, await addressOf(users, key)] as const)).then(
             (pairs) => new Map(pairs)
         ),
@@ -104,7 +125,10 @@ export async function messageViews(
             (found) => new Map(found.map((role) => [role.id, role.name]))
         ),
         // Signing is local work, no request to the storage (S3StorageService.getSignedReadUrl).
-        Promise.all(records.map((record) => Promise.all(record.attachments.map((file) => attachmentView(files, file)))))
+        Promise.all(
+            records.map((record) => Promise.all(record.attachments.map((file) => attachmentView(files, file))))
+        ),
+        Promise.all(records.map((record) => embedViews(files, record.embeds)))
     ])
     const view = (author: MessageAuthor | null): MessageAuthorView | null =>
         author && {
@@ -124,7 +148,10 @@ export async function messageViews(
     })
 
     return records.map(
-        ({ author, replyTo, systemUser, systemUsers, mentionUsers, mentionRoleIds, ...message }, index) => ({
+        (
+            { author, replyTo, systemUser, systemUsers, mentionUsers, mentionRoleIds, embeds: _stored, ...message },
+            index
+        ) => ({
             ...message,
             author: view(author),
             replyTo: replyTo && {
@@ -138,7 +165,32 @@ export async function messageViews(
             systemUser: view(systemUser),
             systemUsers: systemUsers.map((person) => view(person)!),
             ...mentions({ mentionUsers, mentionRoleIds }),
-            attachments: links[index]!
+            attachments: links[index]!,
+            embeds: cards[index]!
         })
     )
+}
+
+/** The cards still shown, each with its place among them all and its picture's link. */
+async function embedViews(files: AttachmentStoragePort, embeds: StoredEmbed[]): Promise<EmbedView[]> {
+    const shown = await Promise.all(
+        embeds.map(async (embed, index): Promise<EmbedView | null> => {
+            if (!isShown(embed)) return null
+            const { image, ...card } = embed
+            return {
+                ...card,
+                index,
+                image: image && {
+                    url: await files.readLink(image.key, {
+                        contentType: 'image/webp',
+                        contentDisposition: 'inline',
+                        expiresInSeconds: READ_LINK_TTL_SECONDS
+                    }),
+                    width: image.width,
+                    height: image.height
+                }
+            }
+        })
+    )
+    return shown.filter((view) => view !== null)
 }

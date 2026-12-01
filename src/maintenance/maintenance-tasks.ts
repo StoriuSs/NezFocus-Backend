@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config'
 import { ICommand } from '@nestjs/cqrs'
 import { CleanUpAuthCommand } from '@/modules/auth'
-import { CleanUpAttachmentsCommand } from '@/modules/messaging'
+import { CleanUpAttachmentsCommand, CleanUpLinkImagesCommand } from '@/modules/messaging'
 import { CleanUpNotificationsCommand } from '@/modules/notifications'
 import { SweepPresenceCommand } from '@/modules/realtime'
 import { CleanUpReportFilesCommand } from '@/modules/reports'
@@ -81,6 +81,13 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
         id: 'reports-clean-up',
         everyMs: 24 * 60 * MINUTE_MS,
         command: (now) => new CleanUpReportFilesCommand(now)
+    },
+    {
+        // Deletes the link preview pictures no card took for 24 hours and no
+        // message shows any more (REQ-MSG-11, D-266).
+        id: 'link-images-clean-up',
+        everyMs: 24 * 60 * MINUTE_MS,
+        command: (now) => new CleanUpLinkImagesCommand(now)
     },
     {
         // Sets who is in which voice room right against LiveKit, whose

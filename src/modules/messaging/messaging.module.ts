@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { CqrsModule } from '@nestjs/cqrs'
 import { UploadModule } from '@/shared/infrastructure/storage/upload.module'
 import { QUEUES, registerQueues } from '@/shared/infrastructure/queue/queues'
@@ -21,12 +22,17 @@ import {
     ATTACHMENT_QUERY_HANDLERS,
     ATTACHMENT_STORAGE,
     DeleteBannedMessagesLaterHandler,
+    EMBED_COMMAND_HANDLERS,
     FILE_CLEANUP,
     LAST_MESSAGES,
+    LINK_PREVIEW_QUEUE,
+    LINK_PREVIEWS,
     MarkSentMessageReadHandler,
     MESSAGE_PURGE,
     MESSAGE_COMMAND_HANDLERS,
     MESSAGE_QUERY_HANDLERS,
+    MESSAGING_SETTINGS,
+    MessagingSettings,
     NotifyChannelReadHandler,
     NotifyDeletedMessagesHandler,
     NotifyMessageMentionsHandler,
@@ -53,20 +59,25 @@ import {
 import {
     AttachmentStorage,
     BullMqFileCleanup,
+    BullMqLinkPreviewQueue,
     BullMqMessagePurge,
     CommandBusSystemMessages,
+    INTERNET,
+    HttpLinkPreviews,
     PrismaAttachmentRepository,
     PrismaLastMessages,
     PrismaMessageRepository,
     PrismaPinRepository,
     PrismaReactionRepository,
     PrismaReadStateRepository,
+    PUBLIC_NETWORK,
     QueryBusMessagePreviews
 } from './infrastructure'
 import {
     AttachmentController,
     MessageController,
     MessagingController,
+    LinkPreviewsConsumer,
     MessagingJobsConsumer,
     PinController,
     ReadStateController
@@ -101,7 +112,7 @@ import {
         RealtimeModule,
         ServersModule,
         UsersModule,
-        registerQueues(QUEUES.FILE_CLEANUP, QUEUES.MESSAGING)
+        registerQueues(QUEUES.FILE_CLEANUP, QUEUES.MESSAGING, QUEUES.LINK_PREVIEWS)
     ],
     controllers: [MessagingController, MessageController, PinController, ReadStateController, AttachmentController],
     providers: [
@@ -110,6 +121,18 @@ import {
         { provide: ATTACHMENT_STORAGE, useClass: AttachmentStorage },
         { provide: FILE_CLEANUP, useClass: BullMqFileCleanup },
         { provide: MESSAGE_PURGE, useClass: BullMqMessagePurge },
+        { provide: LINK_PREVIEW_QUEUE, useClass: BullMqLinkPreviewQueue },
+        { provide: LINK_PREVIEWS, useClass: HttpLinkPreviews },
+        // The internet, never inside our network (public-http.ts); a test may give its own.
+        { provide: PUBLIC_NETWORK, useValue: INTERNET },
+        {
+            provide: MESSAGING_SETTINGS,
+            inject: [ConfigService],
+            useFactory: (config: ConfigService): MessagingSettings => ({
+                // Validated at start (src/config/validation.ts): a URL.
+                siteOrigin: new URL(config.get<string>('app.frontendUrl')!).origin
+            })
+        },
         { provide: REACTION_REPOSITORY, useClass: PrismaReactionRepository },
         { provide: PIN_REPOSITORY, useClass: PrismaPinRepository },
         { provide: READ_STATE_REPOSITORY, useClass: PrismaReadStateRepository },
@@ -121,6 +144,7 @@ import {
         ...ATTACHMENT_QUERY_HANDLERS,
         ...MESSAGE_COMMAND_HANDLERS,
         ...MESSAGE_QUERY_HANDLERS,
+        ...EMBED_COMMAND_HANDLERS,
         ...REACTION_COMMAND_HANDLERS,
         ...REACTION_QUERY_HANDLERS,
         ...PIN_COMMAND_HANDLERS,
@@ -142,7 +166,8 @@ import {
         NotifyMessageMentionsHandler,
         NotifyDeletedMessagesHandler,
         NotifyChannelReadHandler,
-        MessagingJobsConsumer
+        MessagingJobsConsumer,
+        LinkPreviewsConsumer
     ],
     exports: [LAST_MESSAGES, REPORTED_MESSAGES]
 })

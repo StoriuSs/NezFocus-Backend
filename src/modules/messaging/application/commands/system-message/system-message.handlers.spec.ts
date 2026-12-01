@@ -36,6 +36,7 @@ const joined = (channelId: string, userId: string): MessageRecord => ({
     mentionRoleIds: [],
     mentionUsers: [],
     attachments: [],
+    embeds: [],
     editedAt: null,
     pinned: false,
     createdAt: new Date('2026-10-16T19:58:00Z')

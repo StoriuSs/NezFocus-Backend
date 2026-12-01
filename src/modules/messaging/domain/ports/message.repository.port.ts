@@ -1,3 +1,4 @@
+import type { StoredEmbed } from '../embed.rules'
 import { MessageMentions } from '../mention.rules'
 import type { MessageFile } from './attachment.repository.port'
 
@@ -70,6 +71,8 @@ export interface MessageRecord {
     mentionUsers: MessageAuthor[]
     /** Its files, in the order sent (REQ-MSG-04); none once deleted. */
     attachments: MessageFile[]
+    /** Its link previews in the order of their links, those taken away included (REQ-MSG-11, D-266); none once deleted. */
+    embeds: StoredEmbed[]
     editedAt: Date | null
     createdAt: Date
 }
@@ -186,10 +189,28 @@ export interface MessageRepositoryPort {
     latestId(channelId: string): Promise<string | null>
     /**
      * Replace the text of a message not deleted, marked edited at `at`, and
-     * what it mentions with it (its mention rows written again, D-164); null
-     * if it is deleted (or gone) by now.
+     * what it mentions with it (its mention rows written again, D-164), and
+     * its link previews (`kept`, those the new text keeps, D-266) only if
+     * they are still `seen`; null if it is deleted (or gone) by now, or its
+     * previews changed meanwhile.
      */
-    edit(id: string, content: string, mentions: MessageMentions, at: Date): Promise<MessageRecord | null>
+    edit(
+        id: string,
+        content: string,
+        mentions: MessageMentions,
+        embeds: { seen: StoredEmbed[]; kept: StoredEmbed[] },
+        at: Date
+    ): Promise<MessageRecord | null>
+    /**
+     * Replace the link previews of a message not deleted, only if its text
+     * and previews are still `seen` (an edit, a card taken away or another
+     * job meanwhile wins); null if not.
+     */
+    replaceEmbeds(
+        id: string,
+        seen: { content: string; embeds: StoredEmbed[] },
+        embeds: StoredEmbed[]
+    ): Promise<MessageRecord | null>
     /**
      * Delete a message, keeping its row for the replies to it (schema): in
      * one transaction its text and mentions are emptied, its mention rows,

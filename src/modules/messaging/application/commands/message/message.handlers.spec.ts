@@ -17,6 +17,7 @@ import {
     NotYourMessageError,
     MessageRuleError,
     SendingTooFastError,
+    StoredEmbed,
     StoredMessage,
     TimedOutError
 } from '../../../domain'
@@ -24,7 +25,7 @@ import { MessageCreatedEvent } from '../../events/message-created.event'
 import { MessageDeletedEvent } from '../../events/message-deleted.event'
 import { MessagesBulkDeletedEvent } from '../../events/messages-bulk-deleted.event'
 import { MessageUpdatedEvent } from '../../events/message-updated.event'
-import { SendLimitPort } from '../../ports'
+import { LinkPreviewQueuePort, SendLimitPort } from '../../ports'
 import {
     DeleteMessageCommand,
     DeleteRecentMessagesCommand,
@@ -187,6 +188,7 @@ function world({ limited = false } = {}) {
                     width: 4,
                     height: 3
                 })),
+                embeds: [],
                 createdAt: new Date('2026-10-18T20:02:00Z'),
                 deleted: false,
                 nonce: input.nonce
@@ -199,12 +201,22 @@ function world({ limited = false } = {}) {
                 saved.find((row) => row.author?.id === authorId && row.nonce === nonce) ?? null
         ),
         find: jest.fn(async (id: string) => byId(id) ?? null),
-        edit: jest.fn(async (id: string, content: string, _mentions: unknown, at: Date) => {
-            const row = byId(id)
-            if (!row || row.deleted) return null
-            Object.assign(row, { content, editedAt: at })
-            return row
-        }),
+        edit: jest.fn(
+            async (
+                id: string,
+                content: string,
+                _mentions: unknown,
+                embeds: { seen: StoredEmbed[]; kept: StoredEmbed[] },
+                at: Date
+            ) => {
+                const row = byId(id)
+                if (!row || row.deleted) return null
+                if (JSON.stringify(row.embeds) !== JSON.stringify(embeds.seen)) return null
+                Object.assign(row, { content, embeds: embeds.kept, editedAt: at })
+                return row
+            }
+        ),
+        replaceEmbeds: jest.fn(),
         remove: jest.fn(async (id: string) => {
             const row = byId(id)
             if (!row || row.deleted) return false
@@ -239,6 +251,7 @@ function world({ limited = false } = {}) {
             systemUsers: [],
             ...NO_MENTIONS,
             attachments: [],
+            embeds: [],
             createdAt: new Date('2026-10-18T20:11:00Z'),
             deleted: false,
             nonce: by ? `seed-${saved.length + 1}` : null
@@ -304,6 +317,9 @@ function world({ limited = false } = {}) {
         )
     } as unknown as AttachmentRepositoryPort
     const dmAccess = dms(DM_WORLD)
+    // Links of other sites get cards later; NezFocus's own never do (D-117).
+    const previews = { fetchLater: jest.fn(async () => undefined) } as LinkPreviewQueuePort & { fetchLater: jest.Mock }
+    const settings = { siteOrigin: 'https://nezfocus.vn' }
     const sender = new SendMessageHandler(
         repository,
         attachments,
@@ -316,7 +332,9 @@ function world({ limited = false } = {}) {
         presence,
         membership,
         bus,
-        dmAccess
+        dmAccess,
+        previews,
+        settings
     )
     const editor = new EditMessageHandler(
         repository,
@@ -328,7 +346,9 @@ function world({ limited = false } = {}) {
         presence,
         membership,
         bus,
-        dmAccess
+        dmAccess,
+        previews,
+        settings
     )
     const deleter = new DeleteMessageHandler(repository, channels, checker, bus, dmAccess)
     const send = (
@@ -342,7 +362,7 @@ function world({ limited = false } = {}) {
     const edit = (userId: string, messageId: string, content: string) =>
         editor.execute(new EditMessageCommand(userId, messageId, content))
     const remove = (userId: string, messageId: string) => deleter.execute(new DeleteMessageCommand(userId, messageId))
-    return { send, edit, remove, seed, saved, repository, limit, events, users, checker, membership, roles }
+    return { send, edit, remove, seed, saved, repository, limit, events, users, checker, membership, roles, previews }
 }
 
 describe('SendMessageHandler (REQ-MSG-01, REQ-MSG-10)', () => {
@@ -622,7 +642,10 @@ describe('EditMessageHandler (REQ-MSG-05)', () => {
     it('answers "not found" when the message is deleted between the check and the save', async () => {
         const { edit, seed, repository, events } = world()
         const message = seed('hoi-dap', 'binh')
-        ;(repository.edit as jest.Mock).mockResolvedValueOnce(null)
+        ;(repository.edit as jest.Mock).mockImplementationOnce(async () => {
+            message.deleted = true
+            return null
+        })
 
         await expect(edit('binh', message.id, 'Sửa')).rejects.toBeInstanceOf(MessageNotFoundError)
         expect(events.publish).not.toHaveBeenCalled()
@@ -790,6 +813,7 @@ describe('Mentions when sending and editing (REQ-MSG-03, MSG-09, D-164, D-172)',
             answer.id,
             'Mình giữ chỗ cạnh bạn rồi',
             { everyone: false, here: false, roleIds: [], userIds: [GIANG], hereUserIds: [] },
+            { seen: [], kept: [] },
             expect.any(Date)
         )
     })
@@ -854,6 +878,7 @@ describe('Mentions when sending and editing (REQ-MSG-03, MSG-09, D-164, D-172)',
             row.id,
             `<@${GIANG}> giải câu 3?`,
             { everyone: false, here: false, roleIds: [], userIds: [GIANG], hereUserIds: [] },
+            { seen: [], kept: [] },
             expect.any(Date)
         )
     })
@@ -1001,5 +1026,82 @@ describe('In a DM (D-238)', () => {
         await expect(remove('chi', ans.id)).rejects.toBeInstanceOf(CannotDeleteMessageError)
         await remove('chi', chis.id)
         expect(saved.find((row) => row.id === chis.id)?.deleted).toBe(true)
+    })
+})
+
+describe('Link previews when sending and editing (REQ-MSG-11, D-116, D-266)', () => {
+    const card = (url: string) => ({
+        url,
+        kind: 'text' as const,
+        siteName: 'site',
+        title: url,
+        author: null,
+        description: null,
+        image: null,
+        video: false
+    })
+
+    it('queues the cards of a new message with a link, after telling the channel', async () => {
+        const { send, previews, events } = world()
+
+        const message = await send('binh', 'Đề cương ở https://tailieu-giaitich.vn/de-cuong-gt2 nhé')
+
+        expect(previews.fetchLater).toHaveBeenCalledWith(message.id, expect.any(Date))
+        expect(events.publish).toHaveBeenCalledWith(expect.any(MessageCreatedEvent))
+        expect(message.embeds).toEqual([])
+    })
+
+    it('queues nothing for a text without links, links in code, or NezFocus links only (D-117)', async () => {
+        const { send, previews } = world()
+
+        await send('binh', 'Không có link', 'n1')
+        await send('binh', '`https://a.vn` và ```\nhttps://b.vn\n```', 'n2')
+        await send('binh', 'Vào đây https://nezfocus.vn/invite/abc', 'n3')
+
+        expect(previews.fetchLater).not.toHaveBeenCalled()
+    })
+
+    it('still sends when the queue is down: the cards are lost, not the message', async () => {
+        const { send, saved, previews } = world()
+        previews.fetchLater.mockRejectedValueOnce(new Error('Redis down'))
+
+        await expect(send('binh', 'Xem https://a.vn')).resolves.toMatchObject({ content: 'Xem https://a.vn' })
+        expect(saved).toHaveLength(1)
+    })
+
+    it('keeps the cards of the links still there on an edit, drops the others, and queues the new link (L7)', async () => {
+        const { seed, edit, previews } = world()
+        const row = seed('hoi-dap', 'binh', 'https://a.vn https://b.vn')
+        row.embeds = [card('https://a.vn'), { url: 'https://b.vn', removed: true }]
+
+        const edited = await edit('binh', row.id, 'https://b.vn https://c.vn')
+
+        expect(row.embeds).toEqual([{ url: 'https://b.vn', removed: true }])
+        expect(edited.embeds).toEqual([])
+        expect(previews.fetchLater).toHaveBeenCalledWith(row.id, expect.any(Date))
+    })
+
+    it('never brings back a card taken away while the edit was on its way (review R5)', async () => {
+        const { seed, edit, repository } = world()
+        const row = seed('hoi-dap', 'binh', 'https://a.vn')
+        row.embeds = [{ url: 'https://a.vn', removed: true }]
+        // The edit read the message before the card was taken away.
+        ;(repository.find as jest.Mock).mockResolvedValueOnce({ ...row, embeds: [card('https://a.vn')] })
+
+        await edit('binh', row.id, 'Xem https://a.vn')
+
+        expect(row.embeds).toEqual([{ url: 'https://a.vn', removed: true }])
+        expect(row.content).toBe('Xem https://a.vn')
+    })
+
+    it('queues nothing on an edit whose links all have their card already', async () => {
+        const { seed, edit, previews } = world()
+        const row = seed('hoi-dap', 'binh', 'Xem https://a.vn')
+        row.embeds = [card('https://a.vn')]
+
+        const edited = await edit('binh', row.id, 'Xem lại https://a.vn')
+
+        expect(edited.embeds).toEqual([{ ...card('https://a.vn'), index: 0 }])
+        expect(previews.fetchLater).not.toHaveBeenCalled()
     })
 })

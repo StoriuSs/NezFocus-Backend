@@ -10,6 +10,8 @@ export const QUEUES = {
     AUTH: 'auth',
     /** Deletes stored files nothing references any more. */
     FILE_CLEANUP: 'file-cleanup',
+    /** A message's link previews (D-116, D-266): several at once, never behind other work. */
+    LINK_PREVIEWS: 'link-previews',
     /** Every module's periodic jobs (src/maintenance/maintenance-tasks.ts). */
     MAINTENANCE: 'maintenance',
     /** Messaging's own work: deleting a banned member's recent messages (D-181). */

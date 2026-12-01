@@ -127,3 +127,23 @@ export class MaxPinsReachedError extends DomainError {
         super('This channel has as many pinned messages as it can have')
     }
 }
+
+/** No link preview at that place of the message (L6): it never had one there (one taken away already is no error). */
+export class EmbedNotFoundError extends DomainError {
+    readonly kind = 'not_found'
+    readonly errorKey = 'NOT_FOUND'
+
+    constructor(messageId: string, index: number) {
+        super(`Message ${messageId} has no link preview at ${index}`)
+    }
+}
+
+/** Someone else's message without MANAGE_MESSAGES, or anyone's but one's own in a DM (L6, REQ-MSG-11). */
+export class CannotRemoveEmbedError extends DomainError {
+    readonly kind = 'forbidden'
+    readonly errorKey = 'FORBIDDEN'
+
+    constructor() {
+        super('You cannot remove this link preview')
+    }
+}

@@ -470,6 +470,24 @@ through the server's channels (servers' `CHANNEL_DIRECTORY`) and deletes
 `message.bulk_deleted`. A failed batch fails the job, and the queue runs it
 again.
 
+Link previews (REQ-MSG-11, D-116, D-266) come after the message: sending,
+and an edit that changes the text, queue a job on its own `link-previews`
+queue (`LINK_PREVIEW_QUEUE`, run once, five at a time, dropped after a minute) when the text has a link without a
+card; the pure `domain/embed.rules.ts` picks the first 3 different links
+outside code, NezFocus's own left out, and says what an edit keeps.
+`FetchLinkPreviewsCommand` asks `LINK_PREVIEWS` for each page, writes the
+cards to `Message.embeds` only if the text and cards are still those read,
+and publishes `message.updated`. The adapter (`link-previews.adapter.ts`)
+fetches through `public-http.ts`, the guard against server-side request
+forgery: http / https on 80 / 443 only, the host looked up once and every
+address checked public (`net.BlockList`), the connection made to exactly
+that address, each of 3 redirects checked again, 3 seconds, 1 MB of a page
+and 5 MB of a picture. `open-graph.ts` reads the `<meta>` tags; the
+picture is made smaller into storage once per address (`LinkImage`), and
+each page is kept in Redis for 24 hours. `DELETE /messages/{id}/embeds/{index}`
+takes a card away for everyone, checked as a delete; the card keeps its
+place. `link-images-clean-up` (daily) forgets the pictures no message shows.
+
 Mentions are tokens in the text (`<@id>`, `<@&id>`, `<#id>`, `@everyone`).
 Sending and editing decide them in `application/services/mentions.ts`: the
 pure `domain/mention.rules.ts` finds the tokens where the client draws text

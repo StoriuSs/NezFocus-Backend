@@ -83,6 +83,7 @@ function world({ noNewReactions = false } = {}) {
             mentionRoleIds: [],
             mentionUsers: [],
             attachments: [],
+            embeds: [],
             editedAt: null,
             pinned: false,
             systemUser: null,

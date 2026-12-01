@@ -136,6 +136,26 @@ describe('Invites over HTTP (integration)', () => {
         expect((await page(own)).body.data.inviter_name).toBeNull()
     })
 
+    it("gives link readers an HTML card with the server's name, and NezFocus's own for a revoked link (REQ-SRV-07)", async () => {
+        const { serverId } = await studyServer()
+        const code: string = (await invite('an', serverId, null, null)).body.data.code
+        const card = (ip = CLIENT_IP) =>
+            anyone(api().get(`/api/v1/invites/${code}/card`), ip).set('User-Agent', 'facebookexternalhit/1.1')
+
+        const live = await card()
+        expect(live.status).toBe(200)
+        expect(live.headers['content-type']).toBe('text/html; charset=utf-8')
+        expect(live.text).toContain('<meta property="og:title" content="Ôn thi Giải tích 2">')
+        expect(live.text).toContain('1 thành viên')
+        expect(live.text).toContain(`<meta property="og:url" content="${FRONTEND}/invite/${code}">`)
+
+        await as('an', api().delete(`/api/v1/invites/${code}`))
+        const revoked = await card()
+        expect(revoked.status).toBe(200)
+        expect(revoked.text).not.toContain('Giải tích')
+        expect(revoked.text).toContain('<meta property="og:image" content="')
+    })
+
     it('joins once; a member goes through without a use; used up, expired and revoked links are refused', async () => {
         const { serverId } = await studyServer()
         const code: string = (await invite('an', serverId, 7 * DAY, 1)).body.data.code

@@ -104,6 +104,7 @@ function world() {
             mentionRoleIds: [],
             mentionUsers: [],
             attachments: [],
+            embeds: [],
             editedAt: null,
             pinned: false,
             systemUser: null,
@@ -150,6 +151,7 @@ function world() {
                 mentionRoleIds: [],
                 mentionUsers: [],
                 attachments: [],
+                embeds: [],
                 editedAt: null,
                 pinned: false,
                 createdAt: new Date('2026-10-18T21:00:00Z')

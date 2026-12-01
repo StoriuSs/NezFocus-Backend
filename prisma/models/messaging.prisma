@@ -96,6 +96,16 @@ model Message {
   /// @role.
   mentionRoleIds     String[] @default([])
 
+  /// The link previews of its text (REQ-MSG-11, D-116, D-266), in the order
+  /// of their links, at most 3: { url, kind, siteName, title, author,
+  /// description, image: { key, width, height } | null, video } each, or
+  /// { url, removed: true } once someone took the card away (it keeps its
+  /// place, so an index names the same card, and is never fetched again).
+  /// Written by the link-previews job after the message is sent; an edit
+  /// keeps the cards of the links still there. A GIN index in the migration
+  /// (jsonb_path_ops) lets the image clean-up ask whether any message still
+  /// shows an image.
+  embeds    Json      @default("[]")
   /// Shown as "edited". Earlier versions are not kept.
   editedAt  DateTime? @db.Timestamptz(6)
   /// Deleting keeps the row (see replyToId) and, in the same transaction,
@@ -232,4 +242,23 @@ model MessageMention {
   @@id([messageId, userId])
   // A person's mentions in one channel after the last message they read.
   @@index([userId, channelId, messageId])
+}
+
+/// An image of a link preview (REQ-MSG-11, D-116, D-266): fetched by the
+/// backend, made smaller and stored once per image address, so the browser
+/// never asks the outside site. Messages name it by `key` in their embeds;
+/// the daily clean-up deletes one no card has used for 24 hours (the cache
+/// of a page lasts as long) and no message names any more.
+model LinkImage {
+  /// SHA-256 of the image's address, in hex.
+  urlHash String   @id
+  /// Where the WebP is in storage.
+  key     String   @unique
+  width   Int
+  height  Int
+  /// Last time a card took it: fetched, or found in the cache of a page.
+  usedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  // The clean-up reads the oldest first.
+  @@index([usedAt])
 }
